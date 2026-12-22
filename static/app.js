@@ -372,18 +372,29 @@ const VIEWS = {
   async dashboard(el) {
     const days = el.dataset.days || 7;
     const pageId = el.dataset.page || "";
-    const d = await api(`/api/dashboard?days=${days}${pageId ? "&page_id=" + pageId : ""}`);
+    const range = el.dataset.range || "";
+    const from = el.dataset.from || "", to = el.dataset.to || "";
+    const rangeQs = range ? `&from=${from}&to=${to}` : "";
+    const d = await api(`/api/dashboard?days=${days}${pageId ? "&page_id=" + pageId : ""}${rangeQs}`);
     const k = d.kpi;
     const kpi = (label, value, sub, hl) => `<div class="kpi ${hl ? "highlight" : ""}">
       <div class="kpi-label">${esc(label)}</div><div class="kpi-value">${value}</div>
       <div class="kpi-sub">${esc(sub || "")}</div></div>`;
     el.innerHTML = `
       <div class="toolbar">
-        <select id="dash-days">
-          <option value="7" ${days == 7 ? "selected" : ""}>${t("days_7")}</option>
-          <option value="30" ${days == 30 ? "selected" : ""}>${t("days_30")}</option>
-          <option value="90" ${days == 90 ? "selected" : ""}>${t("days_90")}</option>
+        <select id="dash-range">
+          <option value="" ${!range ? "selected" : ""}>${t("days_7")}</option>
+          <option value="today" ${range === "today" ? "selected" : ""}>Hôm nay</option>
+          <option value="yesterday" ${range === "yesterday" ? "selected" : ""}>Hôm qua</option>
+          <option value="30" ${range === "30" ? "selected" : ""}>${t("days_30")}</option>
+          <option value="90" ${range === "90" ? "selected" : ""}>${t("days_90")}</option>
+          <option value="custom" ${range === "custom" ? "selected" : ""}>Tuỳ chỉnh ngày</option>
         </select>
+        <span id="dash-custom" class="${range === "custom" ? "" : "hidden"}">
+          <input type="date" id="dash-from" value="${from}">
+          <input type="date" id="dash-to" value="${to}">
+          <button class="btn small primary" id="dash-apply">Xem</button>
+        </span>
         <select id="dash-page"><option value="">${t("all_pages")}</option>
           ${CACHE.pages.map(p => `<option value="${p.id}" ${pageId == p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
         </select>
@@ -411,7 +422,23 @@ const VIEWS = {
             `${esc(p.name || "—")}: ${t("st_replied")} ${p.replied || 0} · ${t("st_purchased")} ${p.purchased || 0}`).join("<br>")}</div>
         </div>
       </div>`;
-    $("#dash-days").onchange = e => { el.dataset.days = e.target.value; VIEWS.dashboard(el); };
+    $("#dash-range").onchange = e => {
+      const v = e.target.value;
+      const iso = dt => dt.toISOString().slice(0, 10);
+      const now = new Date();
+      if (v === "today") { el.dataset.range = "today"; el.dataset.from = iso(now); el.dataset.to = iso(now); }
+      else if (v === "yesterday") { const y = new Date(now - 86400000);
+        el.dataset.range = "yesterday"; el.dataset.from = iso(y); el.dataset.to = iso(y); }
+      else if (v === "custom") { el.dataset.range = "custom";
+        el.dataset.from = el.dataset.from || iso(now); el.dataset.to = el.dataset.to || iso(now); }
+      else { el.dataset.range = v; el.dataset.days = v || 7; el.dataset.from = ""; el.dataset.to = ""; }
+      VIEWS.dashboard(el);
+    };
+    const applyBtn = $("#dash-apply");
+    if (applyBtn) applyBtn.onclick = () => {
+      el.dataset.from = $("#dash-from").value; el.dataset.to = $("#dash-to").value;
+      VIEWS.dashboard(el);
+    };
     $("#dash-page").onchange = e => { el.dataset.page = e.target.value; VIEWS.dashboard(el); };
   },
 

@@ -565,6 +565,7 @@ class Handler(BaseHTTPRequestHandler):
         engine.refresh_statuses()
         days = int(qs.get("days", 7))
         page_ref = qs.get("page_id")
+        date_from, date_to = qs.get("from"), qs.get("to")
         where, params = "", []
         if page_ref:
             where, params = "WHERE page_ref=?", [int(page_ref)]
@@ -572,6 +573,10 @@ class Handler(BaseHTTPRequestHandler):
             return db.query_one(sql, p)["n"]
         today_start = db.iso(db.now_utc().replace(hour=0, minute=0, second=0, microsecond=0))
         since = db.iso(db.now_utc() - timedelta(days=days))
+        until = db.iso(db.now_utc() + timedelta(days=1))
+        if date_from and date_to:
+            since = f"{date_from}T00:00:00Z"
+            until = f"{date_to}T23:59:59Z"
         kpi = {
             "total": count(f"SELECT COUNT(*) n FROM customers {where}", params),
             "waiting": count(f"SELECT COUNT(*) n FROM customers {where} "
@@ -580,12 +585,12 @@ class Handler(BaseHTTPRequestHandler):
                          f"{'AND' if where else 'WHERE'} status='due'", params),
             "sent_today": count("SELECT COUNT(*) n FROM history WHERE status='success' AND sent_at>=?",
                                 (today_start,)),
-            "sent_success": count("SELECT COUNT(*) n FROM history WHERE status='success' AND sent_at>=?",
-                                  (since,)),
-            "replied": count("SELECT COUNT(*) n FROM history WHERE status='replied' AND sent_at>=?",
-                             (since,)),
-            "converted": count("SELECT COUNT(*) n FROM history WHERE status='converted' AND sent_at>=?",
-                               (since,)),
+            "sent_success": count("SELECT COUNT(*) n FROM history WHERE status='success' AND sent_at BETWEEN ? AND ?",
+                                  (since, until)),
+            "replied": count("SELECT COUNT(*) n FROM history WHERE status='replied' AND sent_at BETWEEN ? AND ?",
+                             (since, until)),
+            "converted": count("SELECT COUNT(*) n FROM history WHERE status='converted' AND sent_at BETWEEN ? AND ?",
+                               (since, until)),
         }
         kpi["conversion_rate"] = round(100 * kpi["converted"] / kpi["sent_success"], 1) \
             if kpi["sent_success"] else 0
@@ -593,8 +598,15 @@ class Handler(BaseHTTPRequestHandler):
             if kpi["sent_success"] else 0
 
         daily = []
-        for d in range(days - 1, -1, -1):
-            day = (db.now_utc() - timedelta(days=d)).date()
+        if date_from and date_to:
+            from datetime import date as _date
+            start_day = _date.fromisoformat(date_from)
+            end_day = _date.fromisoformat(date_to)
+            span = max(0, min((end_day - start_day).days, 366))
+            day_list = [start_day + timedelta(days=i) for i in range(span + 1)]
+        else:
+            day_list = [(db.now_utc() - timedelta(days=d)).date() for d in range(days - 1, -1, -1)]
+        for day in day_list:
             start, end = f"{day}T00:00:00Z", f"{day}T23:59:59Z"
             daily.append({
                 "date": str(day),
@@ -609,7 +621,7 @@ class Handler(BaseHTTPRequestHandler):
             "SUM(CASE WHEN h.status='replied' THEN 1 ELSE 0 END) replied, "
             "SUM(CASE WHEN h.status='converted' THEN 1 ELSE 0 END) converted "
             "FROM history h LEFT JOIN campaigns cp ON cp.id=h.campaign_id "
-            "WHERE h.sent_at>=? GROUP BY cp.name", (since,))
+            "WHERE h.sent_at BETWEEN ? AND ? GROUP BY cp.name", (since, until))
         by_page = db.query(
             "SELECT p.name, COUNT(*) total, "
             "SUM(CASE WHEN c.status='purchased' THEN 1 ELSE 0 END) purchased, "
@@ -622,6 +634,10 @@ class Handler(BaseHTTPRequestHandler):
     def reports(self, qs):
         days = int(qs.get("days", 30))
         since = db.iso(db.now_utc() - timedelta(days=days))
+        until = db.iso(db.now_utc() + timedelta(days=1))
+        if date_from and date_to:
+            since = f"{date_from}T00:00:00Z"
+            until = f"{date_to}T23:59:59Z"
         rows = db.query(
             "SELECT cp.name campaign, h.step, "
             "SUM(CASE WHEN h.status='success' THEN 1 ELSE 0 END) sent, "

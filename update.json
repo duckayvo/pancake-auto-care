@@ -1,11 +1,11 @@
 {
-  "version": "3.3.1",
+  "version": "3.3.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.3.1: đồng bộ đúng tên thẻ Pancake, loại trừ thẻ hoạt động chuẩn",
+  "notes": "Bản 3.3.2: Tổng quan lọc hôm nay/hôm qua/ngày tuỳ chỉnh",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "ef2a79c2f7dc37800a73fd9930b307824ce20af920cbc7159323456418e77e6b"
+      "sha256": "abba5fcd6d1275d62d78e09d88276dcf264d2137f85323ab50eadddcc31aeea9"
     },
     {
       "path": "app/__init__.py",
@@ -37,11 +37,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "500c01ac02686d016b746ea9273cc23a0290fd7493b824780d0d50c47e03b02f"
+      "sha256": "6aa35979cf40d5f9c0e57f51d7a1090167a4470fdfd927a7058aafa290964e96"
     },
     {
       "path": "static/app.js",
-      "sha256": "228a4c3548f5d456811d1385029f246c0af6aac5c7dc18209901ea7098426974"
+      "sha256": "6757c0c0388058999032fdc4eb8b571a2501acd6446513412c4ae2dfcbbda2fd"
     },
     {
       "path": "static/i18n.js",
