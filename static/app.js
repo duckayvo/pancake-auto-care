@@ -26,6 +26,7 @@ const STATUSES = ["new_consulted", "waiting", "due", "sent1", "sent2", "sent3",
   "replied", "purchased", "stopped", "ineligible"];
 
 const $ = (s, el) => (el || document).querySelector(s);
+const cleanMsg = s => String(s ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -915,7 +916,7 @@ async function openCustomer(id) {
       <button class="btn small" onclick="simulate(${c.id},'staff')">${t("sim_staff")}</button>
     </div>` : ""}
     <h3 style="margin-top:18px">${t("conversation")}</h3>
-    <div class="chat">${c.messages.map(m => `<div class="msg ${esc(m.sender)}">${m.image_url ? `<a href="${esc(m.image_url)}" target="_blank" rel="noopener"><img src="${esc(m.image_url)}" style="max-width:100%;border-radius:12px;display:block;margin-bottom:6px" loading="lazy" alt="Ảnh trong đoạn chat"></a>` : ""}${esc(m.body)}
+    <div class="chat">${c.messages.map(m => `<div class="msg ${esc(m.sender)}">${m.image_url ? `<a href="${esc(m.image_url)}" target="_blank" rel="noopener"><img src="${esc(m.image_url)}" style="max-width:100%;border-radius:12px;display:block;margin-bottom:6px" loading="lazy" alt="Ảnh trong đoạn chat"></a>` : ""}${esc(cleanMsg(m.body))}
       <div class="msg-meta">${esc(t("sender_" + m.sender))} · ${fmtTime(m.created_at)}</div></div>`).join("")}</div>
     <h3>${t("followup_history")}</h3>
     <div class="table-wrap"><table><tbody>

@@ -1,11 +1,11 @@
 {
-  "version": "3.9.1",
+  "version": "3.9.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.9.1: làm sạch HTML tin nhắn và nạp lại ảnh đoạn chat",
+  "notes": "Bản 3.9.2: làm sạch HTML ngay khi hiển thị đoạn chat",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "b43b810226c9625fdb0d7aad91c019a8423b40c4a3d7a80562c3725ee7df7919"
+      "sha256": "2e9fa1560d7dc408e42825c89133fcd37ffa3d2a7d3f911ab21ec6b21ad76cd8"
     },
     {
       "path": "app/__init__.py",
@@ -41,7 +41,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "6e3e196e8b5f0cb3af877f09b69959c44ddff1c050554e44dd4c139a86ab8d7f"
+      "sha256": "3143ff6f666884062acf435ebd4a88f4c98b11df0287ff6bca144f50f7a24a2c"
     },
     {
       "path": "static/i18n.js",
