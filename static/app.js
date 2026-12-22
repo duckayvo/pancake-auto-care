@@ -6,7 +6,7 @@ let CACHE = { pages: [], campaigns: [], templates: [] };
 
 const NAV = [
   ["dashboard", "▦"], ["customers", "👥"], ["customer_detail", "🧾"], ["automation", "⚙"], ["campaigns", "🎯"],
-  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["orders", "🧾"], ["ailab", "🧪"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
+  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["orders", "🧾"], ["ailab", "🧪"], ["promotions", "🎁"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
   ["pancake", "🔗"], ["users", "👤"], ["settings", "🛠"],
 ];
 const VIEW_PERM = {
@@ -610,6 +610,35 @@ const VIEWS = {
       <button class="btn primary" style="margin-top:12px" onclick="runAiLab()">Chạy thử</button>
       <div id="lab-result" style="margin-top:16px"></div>
     </div>`;
+  },
+
+  async promotions(el) {
+    const d = await api("/api/promotions");
+    const b = await api("/api/brands");
+    el.innerHTML = `
+      <div class="card"><h3>Thêm chương trình ưu đãi</h3>
+        <div class="form-grid">
+          <div><label>Tên chương trình</label><input id="promo-name" placeholder="Ví dụ: Mua 2 hộp tặng 20 ốc quế"></div>
+          <div><label>Thương hiệu</label><select id="promo-brand">
+            <option value="">Chung mọi thương hiệu</option>
+            ${b.brands.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}
+          </select></div>
+        </div>
+        <label>Nội dung ưu đãi AI sẽ nói với khách</label>
+        <textarea id="promo-content" style="min-height:80px" placeholder="Ví dụ: Mua 2 hộp kem được tặng 20 ốc quế hoặc múc kem, áp dụng đến hết tháng này"></textarea>
+        <button class="btn primary" style="margin-top:12px" onclick="createPromotion()">Thêm và bật chương trình</button>
+        <p class="hint">Chương trình đang bật thì AI tự giới thiệu khi khách hỏi khuyến mãi. Hết chương trình anh bấm Tắt, sau này dùng lại chỉ cần bấm Bật lại, không phải nhập lại.</p>
+      </div>
+      <div class="card"><h3>Danh sách chương trình (${d.promotions.length})</h3>
+      ${d.promotions.map(p => `<div class="action-row" style="justify-content:space-between;border-bottom:1px solid var(--border);padding:10px 0">
+        <div><b>${esc(p.name)}</b>
+          <span class="badge ${p.active ? "b-success" : "b-cancelled"}">${p.active ? "Đang chạy" : "Đã tắt"}</span>
+          <div class="muted">${esc(p.brand_name || "Chung")} · ${esc(p.content || "")}</div></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn small ${p.active ? "" : "primary"}" onclick="togglePromotion(${p.id})">${p.active ? "Tắt" : "Bật lại"}</button>
+          <button class="btn small danger" onclick="deletePromotion(${p.id})">Xóa</button>
+        </div></div>`).join("") || '<p class="muted">Chưa có chương trình ưu đãi nào.</p>'}
+      </div>`;
   },
 
   async automation(el) {
@@ -1620,4 +1649,23 @@ async function runAiLab() {
       Quyết định: <b>${r.decision === "ESCALATE_TO_HUMAN" ? "Chuyển nhân viên" : "AI tự trả lời"}</b></p>
       <div class="msg system" style="max-width:100%">${esc(r.reply)}</div>`;
   } catch (e) { box.innerHTML = `<p class="error-text">${esc(e.message)}</p>`; }
+}
+
+async function createPromotion() {
+  try {
+    await api("/api/promotions", { method: "POST", body: {
+      name: $("#promo-name").value.trim(),
+      brand_id: $("#promo-brand").value ? Number($("#promo-brand").value) : null,
+      content: $("#promo-content").value } });
+    toast(t("saved")); go("promotions");
+  } catch (e) { toast(e.message); }
+}
+async function togglePromotion(id) {
+  try { await api("/api/promotions/" + id + "/toggle", { method: "POST", body: {} }); go("promotions"); }
+  catch (e) { toast(e.message); }
+}
+async function deletePromotion(id) {
+  if (!confirm("Xóa hẳn chương trình này? Nếu chỉ tạm dừng, hãy bấm Tắt để sau này bật lại.")) return;
+  try { await api("/api/promotions/" + id, { method: "DELETE" }); go("promotions"); }
+  catch (e) { toast(e.message); }
 }

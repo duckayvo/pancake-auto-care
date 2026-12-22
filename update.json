@@ -1,11 +1,11 @@
 {
-  "version": "4.7.0",
+  "version": "4.8.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 4.7.0 Phase 9: sao lưu dữ liệu một chạm",
+  "notes": "Bản 4.8.0: chương trình ưu đãi bật tắt và dùng lại",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "ef3193df6d68bc7ef70fda62056eba15f0ef668fc9c21b487ae7fd56a562bfd6"
+      "sha256": "4938ef88cd76dd7f6297a3d1d0c57af9c8e420e9359e778f3fc3725a8781af0a"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "ce000ae1a2f03832c5569391609c7dd7df216859ed17a44caa6c00fd0d283e32"
+      "sha256": "9a95da0590b1dc25eeb373b1445908143db3f50b150ef86a01a2cdb0cac0e127"
     },
     {
       "path": "app/engine.py",
-      "sha256": "c123966397fa119950c432eee4f26dd459770de84cc278f4f767aaad64ffbb06"
+      "sha256": "6827218f5e25b1169374de2032ed3b435387eefd9c59c5e1bbac4a32f01ab708"
     },
     {
       "path": "app/license.py",
@@ -37,15 +37,15 @@
     },
     {
       "path": "server.py",
-      "sha256": "4f2752f0982c70b442e898d082f2852faec157811d357ecffcb39cb66725ab6c"
+      "sha256": "7f1daa6db48564624df5a47704d9de9b02c577cf76c5d4e1479ca134420ca1c3"
     },
     {
       "path": "static/app.js",
-      "sha256": "5c606ff312b619e51ad348cb0cf2798f3439f5041aecb29fbe624ec6d5c916fe"
+      "sha256": "7b281841a71d2947b561dcd20c8534429c42b7fea74a265a7cdb635301d64741"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "37925b318260e5bb7503ec6c7745b418302b9bcf9101898d4c3aa9e7b99945a4"
+      "sha256": "b379947da44c9c48c4bd052fddbcbba4f01777d748b1631f34dd1db470222351"
     },
     {
       "path": "static/index.html",

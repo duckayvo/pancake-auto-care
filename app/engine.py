@@ -1150,6 +1150,17 @@ def generate_auto_reply(customer, question, page=None):
                 best, best_score = ln, score
         if best and best_score >= 2:
             return greet + best + f" {pron.capitalize()} cần em tư vấn thêm phần nào không ạ?"
+    if any(k in q for k in ["khuyến mãi", "giảm giá", "ưu đãi", "freeship", "miễn phí ship", "tặng"]):
+        brand_id = page.get("brand_id") if page else None
+        promos = db.query(
+            "SELECT * FROM promotions WHERE active=1 AND (brand_id IS NULL OR brand_id=?)",
+            (brand_id,)) if brand_id else db.query(
+            "SELECT * FROM promotions WHERE active=1 AND brand_id IS NULL")
+        if promos:
+            return greet + "Bên em đang có chương trình ưu đãi ạ: " + \
+                "; ".join(p["content"] or p["name"] for p in promos[:3]) + \
+                f". {pron.capitalize()} muốn em tư vấn thêm không ạ?"
+        return greet + f"Hiện tại bên em chưa có chương trình ưu đãi đang chạy ạ. {pron.capitalize()} để lại nhu cầu, có chương trình mới em báo ngay cho {pron} nhé."
     if any(k in q for k in ["giá", "bao nhiêu", "tiền"]):
         brand_id = page.get("brand_id") if page else None
         products = db.query(

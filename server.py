@@ -259,6 +259,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     pass
             return self.send_json({"tags": sorted(tags)})
+        if path == "/api/promotions" or re.match(r"^/api/promotions/\d+(/toggle)?$", path):
+            return self.promotion_routes(method, path, body, user)
         if method == "POST" and path == "/api/ai-lab/test":
             question = (body.get("question") or "").strip()
             if not question:
@@ -835,6 +837,34 @@ class Handler(BaseHTTPRequestHandler):
             db.query_one("SELECT * FROM customers WHERE id=?", (cid,)))})
 
     # ---- CRUD chiến dịch / mẫu tin / Page
+    def promotion_routes(self, method, path, body, user):
+        now = db.iso(db.now_utc())
+        m = re.match(r"^/api/promotions/(\d+)(/toggle)?$", path)
+        if method == "GET":
+            rows = db.query(
+                "SELECT p.*, b.name AS brand_name FROM promotions p "
+                "LEFT JOIN brands b ON b.id=p.brand_id ORDER BY p.active DESC, p.id DESC")
+            return self.send_json({"promotions": rows})
+        if method == "POST" and not m:
+            if not (body.get("name") or "").strip():
+                return self.send_json({"error": "Hãy nhập tên chương trình ưu đãi."}, 400)
+            rid = db.execute(
+                "INSERT INTO promotions(brand_id,name,content,active,created_at) VALUES(?,?,?,1,?)",
+                (body.get("brand_id") or None, body["name"].strip(),
+                 body.get("content", ""), now))
+            return self.send_json({"ok": True, "id": rid})
+        if m and method == "POST" and m.group(2):
+            row = db.query_one("SELECT * FROM promotions WHERE id=?", (int(m.group(1)),))
+            if not row:
+                return self.send_json({"error": "Không tìm thấy chương trình."}, 404)
+            new_active = 0 if row["active"] else 1
+            db.execute("UPDATE promotions SET active=? WHERE id=?", (new_active, row["id"]))
+            return self.send_json({"ok": True, "active": new_active})
+        if m and method == "DELETE":
+            db.execute("DELETE FROM promotions WHERE id=?", (int(m.group(1)),))
+            return self.send_json({"ok": True})
+        return self.send_json({"error": "Không hỗ trợ thao tác này."}, 405)
+
     def order_draft_routes(self, method, path, body, user):
         if method == "GET":
             rows = db.query(

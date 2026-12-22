@@ -139,6 +139,14 @@ CREATE TABLE IF NOT EXISTS order_drafts(
   status TEXT NOT NULL DEFAULT 'pending',
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS promotions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  brand_id INTEGER,
+  name TEXT NOT NULL,
+  content TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS campaigns(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -335,6 +343,9 @@ def init_db(seed=True):
         mcols = [r[1] for r in conn().execute("PRAGMA table_info(messages)").fetchall()]
         if "image_url" not in mcols:
             conn().execute("ALTER TABLE messages ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")
+        prcols = [r[1] for r in conn().execute("PRAGMA table_info(products)").fetchall()]
+        if prcols and "image_data" not in prcols:
+            conn().execute("ALTER TABLE products ADD COLUMN image_data TEXT NOT NULL DEFAULT ''")
         tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)").fetchall()]
         if "image_data" not in tcols:
             conn().execute("ALTER TABLE templates ADD COLUMN image_data TEXT NOT NULL DEFAULT ''")
