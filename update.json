@@ -1,11 +1,11 @@
 {
-  "version": "3.2.4",
+  "version": "3.3.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.2.4: tự khôi phục địa chỉ cập nhật mặc định",
+  "notes": "Bản 3.3.0: đồng bộ thẻ Pancake, chiến dịch bao gồm/loại trừ thẻ",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "da37b62b234fc08c3abe13174a58e80da0d1c4cfc5dcf4378e9317e81d4f5c3d"
+      "sha256": "5eee6c0c5c6901f5e523f0a434bca4106e1ff7136deb451f982b0bb1a7b13716"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "678119d6efcd7cb14e8e847e1d8dcd49023324a24364aeeec8499bea65c0d6bb"
+      "sha256": "1e516e3036bb603649a259e09177e992f3373574520dac5a99e4a9d79a1251bb"
     },
     {
       "path": "app/engine.py",
-      "sha256": "e05c31fe20666e964d8966d03e41fcead431faa70a375cbc81cc85db7855d4a3"
+      "sha256": "1eeec52bc45023d6501127fa167f137f15411786fef9fad314ba41706f8e454d"
     },
     {
       "path": "app/license.py",
@@ -25,7 +25,7 @@
     },
     {
       "path": "app/pancake.py",
-      "sha256": "e0ba41bd9d13aaaf8f4f61d10c87149ea720b71b83516ac0491759b182db1284"
+      "sha256": "9ecd73ad09b2333482eb690ea5daac876dd54f23e43983fe69069e5b071954aa"
     },
     {
       "path": "app/security.py",
@@ -37,11 +37,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "b86b642f0c0fc766c683d8a29819837649e10e43ceed651ade1d501c39ff4bfd"
+      "sha256": "500c01ac02686d016b746ea9273cc23a0290fd7493b824780d0d50c47e03b02f"
     },
     {
       "path": "static/app.js",
-      "sha256": "01fe4f6ab9ca4fc440a4f7006a8e43cee2ed7fe5d1abc2be698d95d8c7ed3e5e"
+      "sha256": "228a4c3548f5d456811d1385029f246c0af6aac5c7dc18209901ea7098426974"
     },
     {
       "path": "static/i18n.js",

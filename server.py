@@ -247,6 +247,14 @@ class Handler(BaseHTTPRequestHandler):
         m = re.match(r"^/api/customers/(\d+)(?:/([a-z-]+))?$", path)
         if m:
             return self.customer_routes(method, int(m.group(1)), m.group(2), body, user)
+        if method == "GET" and path == "/api/tags":
+            tags = set()
+            for r in db.query("SELECT tags FROM customers WHERE tags IS NOT NULL AND tags<>'[]'"):
+                try:
+                    tags.update(json.loads(r["tags"]))
+                except ValueError:
+                    pass
+            return self.send_json({"tags": sorted(tags)})
         m = re.match(r"^/api/(campaigns|templates|pages)(?:/(\d+))?(?:/([a-z-]+))?$", path)
         if m:
             return self.crud_routes(method, m.group(1), m.group(2), m.group(3), body, user)
@@ -812,7 +820,7 @@ class Handler(BaseHTTPRequestHandler):
             rid = db.execute(
                 "INSERT INTO campaigns(name,page_ids,customer_group,steps,max_followups,send_start,"
                 "send_end,work_days,ai_style,use_ai,active,created_at,target_mode,target_days_min,"
-                "target_days_max,target_from,target_to,target_basis) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "target_days_max,target_from,target_to,target_basis,include_tags,exclude_tags) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (body["name"], json.dumps(body.get("page_ids", [])),
                  body.get("customer_group", "all"), json.dumps(body.get("steps", [])),
                  int(body.get("max_followups", 3)), body.get("send_start", "07:00"),
@@ -821,7 +829,9 @@ class Handler(BaseHTTPRequestHandler):
                  1 if body.get("active", True) else 0, now,
                  body.get("target_mode", "all"), body.get("target_days_min"),
                  body.get("target_days_max"), body.get("target_from", ""),
-                 body.get("target_to", ""), body.get("target_basis", "last")))
+                 body.get("target_to", ""), body.get("target_basis", "last"),
+                 json.dumps(body.get("include_tags", []), ensure_ascii=False),
+                 json.dumps(body.get("exclude_tags", []), ensure_ascii=False)))
         else:  # pages
             if not body.get("page_id") or not body.get("name"):
                 return self.send_json({"error": "Cần Page ID và tên Page"}, 400)
@@ -848,7 +858,7 @@ class Handler(BaseHTTPRequestHandler):
             db.execute(
                 "UPDATE campaigns SET name=?,page_ids=?,customer_group=?,steps=?,max_followups=?,"
                 "send_start=?,send_end=?,work_days=?,ai_style=?,use_ai=?,active=?,target_mode=?,"
-                "target_days_min=?,target_days_max=?,target_from=?,target_to=?,target_basis=? WHERE id=?",
+                "target_days_min=?,target_days_max=?,target_from=?,target_to=?,target_basis=?,include_tags=?,exclude_tags=? WHERE id=?",
                 (body.get("name", row["name"]),
                  json.dumps(body.get("page_ids", json.loads(row["page_ids"] or "[]"))),
                  body.get("customer_group", row["customer_group"]),
@@ -864,7 +874,9 @@ class Handler(BaseHTTPRequestHandler):
                  body.get("target_days_max", row.get("target_days_max")),
                  body.get("target_from", row.get("target_from", "")),
                  body.get("target_to", row.get("target_to", "")),
-                 body.get("target_basis", row.get("target_basis", "last")), rid))
+                 body.get("target_basis", row.get("target_basis", "last")),
+                 json.dumps(body.get("include_tags", json.loads(row.get("include_tags") or "[]")), ensure_ascii=False),
+                 json.dumps(body.get("exclude_tags", json.loads(row.get("exclude_tags") or "[]")), ensure_ascii=False), rid))
         else:
             token_enc = row["token_enc"]
             if body.get("token"):

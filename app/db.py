@@ -279,6 +279,14 @@ def init_db(seed=True):
                 conn().execute(ddl)
         if "gender" not in ccols:
             conn().execute("ALTER TABLE customers ADD COLUMN gender TEXT NOT NULL DEFAULT ''")
+        if "tags" not in ccols:
+            conn().execute("ALTER TABLE customers ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
+        for col, ddl in [
+            ("include_tags", "ALTER TABLE campaigns ADD COLUMN include_tags TEXT NOT NULL DEFAULT '[]'"),
+            ("exclude_tags", "ALTER TABLE campaigns ADD COLUMN exclude_tags TEXT NOT NULL DEFAULT '[]'"),
+        ]:
+            if col not in kcols:
+                conn().execute(ddl)
         if "first_customer_at" not in ccols:
             conn().execute("ALTER TABLE customers ADD COLUMN first_customer_at TEXT")
             conn().execute("UPDATE customers SET first_customer_at=last_customer_at WHERE first_customer_at IS NULL")

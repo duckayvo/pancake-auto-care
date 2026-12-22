@@ -960,6 +960,10 @@ function targetPreset(c) {
   return "custom";
 }
 function campaignForm(id) {
+  api("/api/tags").then(r => {
+    const dl = document.querySelector("#tag-list");
+    if (dl) dl.innerHTML = (r.tags || []).map(x => `<option value="${esc(x)}">`).join("");
+  }).catch(() => {});
   const c = id ? CACHE.campaigns.find(x => x.id === id) : null;
   const steps = c ? JSON.parse(c.steps || "[]") : [
     { delay_hours: 2, template_id: (CACHE.templates[0] || {}).id },
@@ -1010,6 +1014,16 @@ function campaignForm(id) {
         <input id="cf-to" type="date" value="${esc(c ? c.target_to || "" : "")}"></div>
     </div>
     <p class="muted">${t("target_hint")}</p>
+    <div class="form-grid">
+      <div><label>Thẻ Pancake bao gồm (chỉ gửi khách có thẻ này)</label>
+        <input id="cf-include-tags" list="tag-list" placeholder="Ví dụ: Đã mua, VIP"
+          value="${esc(c ? JSON.parse(c.include_tags || "[]").join(", ") : "")}"></div>
+      <div><label>Thẻ Pancake loại trừ (không gửi khách có thẻ này)</label>
+        <input id="cf-exclude-tags" list="tag-list" placeholder="Ví dụ: Đã chặn, Không quan tâm"
+          value="${esc(c ? JSON.parse(c.exclude_tags || "[]").join(", ") : "")}"></div>
+    </div>
+    <datalist id="tag-list"></datalist>
+    <p class="muted">Thẻ được đồng bộ tự động từ Pancake. Nhập nhiều thẻ cách nhau bằng dấu phẩy; để trống nếu không lọc theo thẻ.</p>
     <label>${t("work_days")}</label>
     <div class="check-row">${dayKeys.map((k, i) =>
       `<label><input type="checkbox" class="cf-day" value="${i}" ${workDays.includes(i) ? "checked" : ""}> ${t(k)}</label>`).join("")}</div>
@@ -1059,6 +1073,9 @@ async function saveCampaign(id) {
     target_from: $("#cf-from").value, target_to: $("#cf-to").value });
   else Object.assign(body, { target_mode: "relative", target_days_min: ranges[preset][0], target_days_max: ranges[preset][1], target_from: "", target_to: "" });
   body.target_basis = $("#cf-basis").value;
+  const parseTags = v => v.split(",").map(x => x.trim()).filter(Boolean);
+  body.include_tags = parseTags($("#cf-include-tags").value);
+  body.exclude_tags = parseTags($("#cf-exclude-tags").value);
   try {
     if (id) await api(`/api/campaigns/${id}`, { method: "PUT", body });
     else await api("/api/campaigns", { method: "POST", body });

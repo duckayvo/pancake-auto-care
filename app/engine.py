@@ -320,6 +320,19 @@ def eligibility(customer, campaign=None, now=None, check_hours=True):
             return False, "campaign_inactive"
         if not campaign_matches_time(customer, campaign, now):
             return False, "outside_target_range"
+        try:
+            cust_tags = set(json.loads(customer.get("tags") or "[]"))
+        except ValueError:
+            cust_tags = set()
+        try:
+            include = set(json.loads(campaign.get("include_tags") or "[]"))
+            exclude = set(json.loads(campaign.get("exclude_tags") or "[]"))
+        except ValueError:
+            include, exclude = set(), set()
+        if include and not (cust_tags & include):
+            return False, "tag_not_included"
+        if exclude and (cust_tags & exclude):
+            return False, "tag_excluded"
         sent_in_campaign = db.query_one(
             "SELECT COUNT(*) n FROM history WHERE customer_id=? AND campaign_id=? "
             "AND status IN ('success','dry_run') AND created_at>=?",
@@ -496,11 +509,24 @@ def campaign_for(customer, now=None, campaigns=None):
             continue
         if not campaign_matches_time(customer, c, now):
             continue
+        try:
+            cust_tags = set(json.loads(customer.get("tags") or "[]"))
+            include = set(json.loads(c.get("include_tags") or "[]"))
+            exclude = set(json.loads(c.get("exclude_tags") or "[]"))
+        except ValueError:
+            cust_tags, include, exclude = set(), set(), set()
+        if include and not (cust_tags & include):
+            continue
+        if exclude and (cust_tags & exclude):
+            continue
         candidates.append(c)
     if not candidates:
         return None
     # Ưu tiên chiến dịch nhắm khoảng thời gian cụ thể (khách cũ/khách mới)
     # hơn chiến dịch chung cho mọi khách.
+    for c in candidates:
+        if json.loads(c.get("include_tags") or "[]"):
+            return c
     for c in candidates:
         if (c.get("target_mode") or "all") != "all":
             return c
@@ -804,6 +830,19 @@ def sync_page(page):
                        ("male" if gender in ("male", "nam") else "female", existing["id"]))
         if conv.get("is_blocked") or conv.get("blocked") or cust_info.get("is_blocked"):
             db.execute("UPDATE customers SET blocked=1 WHERE id=?", (existing["id"],))
+        # Đồng bộ thẻ Pancake gắn trên hội thoại
+        raw_tags = conv.get("tags") or []
+        tag_names = []
+        for tg in raw_tags if isinstance(raw_tags, list) else []:
+            if isinstance(tg, dict):
+                nm = tg.get("name") or tg.get("text") or str(tg.get("id") or "")
+            else:
+                nm = str(tg)
+            if nm:
+                tag_names.append(nm)
+        if json.dumps(sorted(tag_names), ensure_ascii=False) != (existing.get("tags") or "[]"):
+            db.execute("UPDATE customers SET tags=? WHERE id=?",
+                       (json.dumps(sorted(tag_names), ensure_ascii=False), existing["id"]))
         # Đồng bộ tăng dần: hội thoại không thay đổi -> bỏ qua, không gọi API tin nhắn
         conv_hash = hashlib.sha256(json.dumps(conv, sort_keys=True, default=str).encode()).hexdigest()[:32]
         if existing.get("conv_hash") == conv_hash:
