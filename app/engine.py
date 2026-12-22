@@ -19,6 +19,7 @@ from . import db
 from . import license as _lic, security
 from .pancake import PancakeClient, PancakeError
 
+_last_refresh = None
 TERMINAL_STATUSES = {"replied", "purchased", "stopped", "ineligible"}
 
 
@@ -706,7 +707,10 @@ def run_tick(now=None):
             summary["errors"].append(f"{page['name']}: {e}")
             db.execute("UPDATE pages SET status='error', last_error=? WHERE id=?",
                        (str(e)[:400], page["id"]))
-    refresh_statuses(now)
+    global _last_refresh
+    if _last_refresh is None or (now - _last_refresh).total_seconds() >= 120:
+        refresh_statuses(now)
+        _last_refresh = now
     due = db.query(
         "SELECT * FROM scheduled WHERE status='pending' AND scheduled_at<=? ORDER BY scheduled_at",
         (db.iso(now),),

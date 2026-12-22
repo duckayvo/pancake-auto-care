@@ -1,11 +1,11 @@
 {
-  "version": "3.2.0",
+  "version": "3.2.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.2.0: tự động cập nhật bắt buộc cho mọi tài khoản, hết dùng thử về gói Cơ bản",
+  "notes": "Bản 3.2.1: giảm nóng máy, tối ưu hiệu năng nền và giao diện",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "33bdaf9e2d6bcbde2e4e613e865e403f8fe21fc621078d34c30b0bdc7f68d903"
+      "sha256": "3822728783049fc2f22a56d1ee74d62352c49fbf81c6b54b50830d6f61c3af22"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "f83614dd3d084d03d1b0a97ecbc716c014ee762eab1fee77cd71c7a7b6a51486"
+      "sha256": "44f5a3670708fe562ad03cbcfa9c8558bae4ad8281ed4c6a0dc6230b53f56698"
     },
     {
       "path": "app/license.py",
@@ -41,7 +41,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "064cb06be6c58989ce875a9b504dcc34c19e78baf9d513c0b81525f93a22f2fd"
+      "sha256": "01fe4f6ab9ca4fc440a4f7006a8e43cee2ed7fe5d1abc2be698d95d8c7ed3e5e"
     },
     {
       "path": "static/i18n.js",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/style.css",
-      "sha256": "e2c732f396c95f0762abfd39fda72fda6cee7f455c66dab12bf613a6d84eb720"
+      "sha256": "28485eb5beb21ac7e0c3bf8c1416a0f24beadad605c1b7c74b1e9322e6136378"
     }
   ]
 }

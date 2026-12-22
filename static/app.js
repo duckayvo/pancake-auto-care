@@ -275,7 +275,7 @@ async function enterApp() {
     if (ae && ["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName)) return;
     if (!$("#drawer").classList.contains("hidden")) return;
     VIEWS[VIEW]($("#view")).catch(() => {});
-  }, 20000);
+  }, 45000);
   const views = allowedViews();
   go(views.includes("dashboard") ? "dashboard" : (views[0] || "dashboard"));
 }
