@@ -570,7 +570,7 @@ const VIEWS = {
       <div class="card"><h3>Danh sách sản phẩm (${d.products.length})</h3>
       <div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Thương hiệu</th>
       <th>Giá lẻ</th><th>Giá KM</th><th>Giá sỉ</th><th></th></tr></thead><tbody>
-      ${d.products.map(p => `<tr><td><b>${esc(p.name)}</b>${p.sku ? `<br><span class="muted">${esc(p.sku)}</span>` : ""}</td>
+      ${d.products.map(p => `<tr><td>${p.image_data ? `<img src="${p.image_data}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:10px">` : ""}<b>${esc(p.name)}</b>${p.sku ? `<br><span class="muted">${esc(p.sku)}</span>` : ""}</td>
         <td>${esc(p.brand_name || "Chung")}</td><td>${money(p.price_retail)}</td>
         <td>${money(p.price_promo)}</td><td>${money(p.price_wholesale)}</td>
         <td><button class="btn small danger" onclick="deleteProduct(${p.id})">Xóa</button></td></tr>`).join("")

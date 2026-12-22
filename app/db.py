@@ -378,6 +378,26 @@ def init_db(seed=True):
     if query_one("SELECT key FROM settings WHERE key='window_unlimited_migrated'") is None:
         execute("UPDATE settings SET value='0' WHERE key='messaging_window_hours' AND value='24'")
         set_setting("window_unlimited_migrated", "1")
+    # Nạp catalog kem Hoa Anh (giá bán lẻ) một lần từ bảng giá anh cung cấp
+    if query_one("SELECT key FROM settings WHERE key='kem_catalog_imported'") is None:
+        try:
+            import json as _json, os as _os
+            path = _os.path.join(_os.path.dirname(__file__), "kem_catalog.json")
+            if _os.path.exists(path):
+                for item in _json.load(open(path, encoding="utf-8")):
+                    exists = query_one(
+                        "SELECT id FROM products WHERE sku=? AND name=?",
+                        (item["sku"], item["name"]))
+                    if not exists:
+                        execute(
+                            "INSERT INTO products(brand_id,name,sku,description,usage,"
+                            "price_retail,price_wholesale,price_promo,active,image_data,created_at)"
+                            " VALUES(NULL,?,?,?,'',?,0,0,1,?,?)",
+                            (item["name"], item["sku"], item["description"],
+                             item["price_retail"], item["image_data"], iso(now_utc())))
+                set_setting("kem_catalog_imported", "1")
+        except Exception:
+            pass
     for k, v in DEFAULT_SETTINGS.items():
         if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
             set_setting(k, v)
