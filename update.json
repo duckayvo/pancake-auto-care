@@ -1,11 +1,11 @@
 {
-  "version": "3.9.2",
+  "version": "3.9.3",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.9.2: làm sạch HTML ngay khi hiển thị đoạn chat",
+  "notes": "Bản 3.9.3: đọc ảnh đính kèm Pancake mọi định dạng",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "2e9fa1560d7dc408e42825c89133fcd37ffa3d2a7d3f911ab21ec6b21ad76cd8"
+      "sha256": "a5f3bf7c7d6bb4e38f65f6fd984cf5dabf7dee41e8990ea10e13b6eec5e38724"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "97fd99b2fa95f4726665355202c2df957c47ee1c7b7224d7ae278c3b6c9a7a12"
+      "sha256": "8f68e29523d390946f29c41229c539e1da66c2d0631b583f7ec13842c2426c13"
     },
     {
       "path": "app/license.py",

@@ -959,10 +959,20 @@ def sync_page(page):
                 if not isinstance(att, dict):
                     continue
                 payload = att.get("payload") or {}
-                url = (payload.get("url") if isinstance(payload, dict) else "") or att.get("url") or ""
-                if url and (att.get("type") in ("image", "photo", None, "") or "image" in str(att.get("mime_type") or "")):
+                url = att.get("url") or (payload.get("url") if isinstance(payload, dict) else "") or ""
+                if url and att.get("type") in ("photo", "image", "sticker", None, ""):
                     image_url = str(url)
                     break
+            if not image_url:
+                for key in ("photos", "images", "photo", "image"):
+                    val = msg.get(key)
+                    if isinstance(val, list) and val:
+                        first = val[0]
+                        image_url = str(first.get("url") if isinstance(first, dict) else first)
+                        break
+                    if isinstance(val, str) and val.startswith("http"):
+                        image_url = val
+                        break
             if not body and image_url:
                 body = "[Hình ảnh]"
             if ext_id in known:
