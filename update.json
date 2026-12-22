@@ -1,11 +1,11 @@
 {
-  "version": "2.2.0",
+  "version": "2.2.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 2.2.0: bản cài đặt Windows có cửa sổ riêng, chạy nền khay hệ thống",
+  "notes": "Bản 2.2.1: tự thông báo khi có bản cập nhật mới",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "c4a2383a03bdb6739d16a0e24058e4b9c7da4e63d203e0be2f448868cc03c530"
+      "sha256": "fe650098093fad42070e8a2cacfb216a6c416af57bd26dd6ff479fef69f8bc71"
     },
     {
       "path": "app/__init__.py",
@@ -37,7 +37,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "6c5d5c944df392bc76957727e705bfbef7f6870506e0073ffe212645b2bf8a79"
+      "sha256": "aacb13270dc588e9278ba33938178967c8729b0d04cd26816d1462c6576eaeeb"
     },
     {
       "path": "static/i18n.js",

@@ -154,6 +154,15 @@ async function enterApp() {
   $("#engine-run-btn").classList.toggle("hidden", !can("engine.run"));
   renderNav();
   loadNotifications();
+  if (can("settings.manage") && !window._updateChecked) {
+    window._updateChecked = true;
+    api("/api/update/check").then(r => {
+      if (r.update_available) {
+        toast("Có bản cập nhật mới " + r.latest_version +
+              " — vào Cài đặt → Cập nhật phần mềm để cập nhật.");
+      }
+    }).catch(() => {});
+  }
   if (!window._notifTimer) window._notifTimer = setInterval(loadNotifications, 60000);
   const views = allowedViews();
   go(views.includes("dashboard") ? "dashboard" : (views[0] || "dashboard"));
