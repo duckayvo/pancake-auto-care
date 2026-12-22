@@ -808,6 +808,63 @@ def run_tick(now=None):
 
 
 # ---------------------------------------------------------------- đồng bộ Pancake
+def extract_message_content(msg):
+    """Trả (nội dung chữ sạch, URL ảnh) từ một tin nhắn Pancake.
+
+    Pancake trả chữ dạng HTML (<div>...</div>) và ảnh ở attachments[]
+    (type photo/sticker, url trực tiếp — OpenAPI chính thức). Tin ảnh
+    thuần có message='<div></div>' nên phải xét cả original_message và
+    thẻ <img> nhúng trong HTML, nếu không ảnh bị mất và chữ trống.
+    """
+    import html as _html
+
+    raw_texts = [str(msg.get(k) or "") for k in ("message", "original_message")]
+    image_url = ""
+    # 1) attachments: list hoặc dict đơn; url ở att.url / payload.url / link
+    atts = msg.get("attachments") or []
+    if isinstance(atts, dict):
+        atts = [atts]
+    for att in atts if isinstance(atts, list) else []:
+        if not isinstance(att, dict):
+            continue
+        payload = att.get("payload") if isinstance(att.get("payload"), dict) else {}
+        url = att.get("url") or payload.get("url") or att.get("link") or ""
+        if url and att.get("type") in ("photo", "image", "sticker", None, ""):
+            image_url = str(url)
+            break
+    # 2) trường ảnh trực tiếp trên tin nhắn
+    if not image_url:
+        for key in ("photos", "images", "photo", "image", "image_url"):
+            val = msg.get(key)
+            if isinstance(val, list) and val:
+                first = val[0]
+                image_url = str(first.get("url") if isinstance(first, dict) else first)
+                break
+            if isinstance(val, dict) and val.get("url"):
+                image_url = str(val["url"])
+                break
+            if isinstance(val, str) and val.startswith("http"):
+                image_url = val
+                break
+    # 3) ảnh nhúng dạng <img src=...> trong HTML của message/original_message
+    if not image_url:
+        for raw in raw_texts:
+            m = re.search(r'<img[^>]+src=["\']([^"\']+)["\']', raw, re.I)
+            if m:
+                image_url = _html.unescape(m.group(1))
+                break
+    body = ""
+    for raw in raw_texts:
+        cleaned = _html.unescape(re.sub(r"<[^>]+>", " ", raw))
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        if cleaned:
+            body = cleaned
+            break
+    if not body and image_url:
+        body = "[Hình ảnh]"
+    return body, image_url
+
+
 def sync_page(page):
     """Đọc hội thoại từ Pancake (chỉ đọc) và cập nhật khách hàng/trạng thái.
     Cấu trúc field theo OpenAPI spec chính thức; field thiếu thì bỏ qua an toàn."""
@@ -927,19 +984,22 @@ def sync_page(page):
                        (*updates.values(), existing["id"]))
         # Đồng bộ tăng dần: hội thoại không thay đổi -> bỏ qua, không gọi API tin nhắn
         conv_hash = hashlib.sha256(json.dumps(conv, sort_keys=True, default=str).encode()).hexdigest()[:32]
-        # Nạp lại ảnh + làm sạch HTML cho tin cũ một lần (3.9.1)
-        if db.get_setting("resync_images_391", "0") != "1":
-            db.set_setting("resync_images_391", "1")
+        # Nạp lại ảnh + làm sạch HTML cho tin cũ một lần. Cờ phải đổi theo
+        # phiên bản sửa parser: bản 3.9.1 đã tiêu cờ cũ, nếu 3.9.2/3.9.3
+        # dùng lại cờ đó thì hội thoại cũ không bao giờ được nạp lại ảnh.
+        if db.get_setting("resync_images_394", "0") != "1":
+            db.set_setting("resync_images_394", "1")
             db.execute("UPDATE customers SET conv_hash=''")
             existing["conv_hash"] = ""
         if existing.get("conv_hash") == conv_hash:
             continue
-        db.execute("UPDATE customers SET conv_hash=? WHERE id=?", (conv_hash, existing["id"]))
-        # Đọc tin nhắn để xác định người nhắn cuối + phát hiện khách trả lời
+        # Đọc tin nhắn để xác định người nhắn cuối + phát hiện khách trả lời.
+        # Chỉ ghi conv_hash SAU khi đọc thành công, lỗi API thì vòng sau thử lại.
         try:
             msg_data = client.get_messages(conv_id)
         except PancakeError:
             continue
+        db.execute("UPDATE customers SET conv_hash=? WHERE id=?", (conv_hash, existing["id"]))
         msgs = msg_data.get("messages", []) if isinstance(msg_data, dict) else []
         known = {r["external_id"] for r in db.query(
             "SELECT external_id FROM messages WHERE customer_id=? AND external_id IS NOT NULL",
@@ -948,43 +1008,19 @@ def sync_page(page):
             ext_id = str(msg.get("id") or "")
             if not ext_id:
                 continue
-            body = msg.get("message") or msg.get("original_message") or ""
-            # Pancake trả nội dung dạng HTML (<div>...</div>): bỏ thẻ, giữ chữ
-            if "<" in body and ">" in body:
-                import html as _html
-                body = _html.unescape(re.sub(r"<[^>]+>", " ", body))
-                body = re.sub(r"\s+", " ", body).strip()
-            image_url = ""
-            for att in msg.get("attachments") or []:
-                if not isinstance(att, dict):
-                    continue
-                payload = att.get("payload") or {}
-                url = att.get("url") or (payload.get("url") if isinstance(payload, dict) else "") or ""
-                if url and att.get("type") in ("photo", "image", "sticker", None, ""):
-                    image_url = str(url)
-                    break
-            if not image_url:
-                for key in ("photos", "images", "photo", "image"):
-                    val = msg.get(key)
-                    if isinstance(val, list) and val:
-                        first = val[0]
-                        image_url = str(first.get("url") if isinstance(first, dict) else first)
-                        break
-                    if isinstance(val, str) and val.startswith("http"):
-                        image_url = val
-                        break
-            if not body and image_url:
-                body = "[Hình ảnh]"
+            body, image_url = extract_message_content(msg)
             if ext_id in known:
                 # Tin đã có: bổ sung ảnh + làm sạch HTML nếu còn thiếu
                 if image_url:
                     db.execute(
-                        "UPDATE messages SET image_url=? WHERE external_id=? AND (image_url='' OR image_url IS NULL)",
-                        (image_url, ext_id))
+                        "UPDATE messages SET image_url=? WHERE customer_id=? AND external_id=?"
+                        " AND (image_url='' OR image_url IS NULL)",
+                        (image_url, existing["id"], ext_id))
                 if body:
                     db.execute(
-                        "UPDATE messages SET body=? WHERE external_id=? AND body LIKE '<%'",
-                        (body, ext_id))
+                        "UPDATE messages SET body=? WHERE customer_id=? AND external_id=?"
+                        " AND (body LIKE '<%' OR body='')",
+                        (body, existing["id"], ext_id))
                 continue
             inserted = msg.get("inserted_at") or msg.get("created_at")
             when = db.parse_iso(inserted) or now

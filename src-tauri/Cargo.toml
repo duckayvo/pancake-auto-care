@@ -1,6 +1,6 @@
 [package]
 name = "pancake-auto-care"
-version = "2.5.0"
+version = "3.9.4"
 edition = "2021"
 
 [build-dependencies]

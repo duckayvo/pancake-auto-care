@@ -1,11 +1,11 @@
 {
-  "version": "3.9.3",
+  "version": "3.9.4",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.9.3: đọc ảnh đính kèm Pancake mọi định dạng",
+  "notes": "Sua loi anh trong doan chat: nap lai anh hoi thoai cu, doc anh tu moi dinh dang Pancake, bo ma HTML",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "a5f3bf7c7d6bb4e38f65f6fd984cf5dabf7dee41e8990ea10e13b6eec5e38724"
+      "sha256": "aa77303aac98eddf36b60c556bb4f1252b4829be76a80d94853a5a2ecd1f0766"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "8f68e29523d390946f29c41229c539e1da66c2d0631b583f7ec13842c2426c13"
+      "sha256": "14648868ef9a4c426b666cce65bc380c10eda46c63634905213a708afc223d87"
     },
     {
       "path": "app/license.py",
