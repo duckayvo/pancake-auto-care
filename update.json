@@ -1,11 +1,11 @@
 {
-  "version": "4.8.1",
+  "version": "4.9.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 4.8.1: nạp 21 sản phẩm kem Hoa Anh kèm ảnh, giá bán lẻ",
+  "notes": "Bản 4.9.0: mục Tự động trả lời riêng, cấu hình chi tiết an toàn",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "446b9ff40300e993b0d4f9d437080d725228176b8ef4b7b8fc71e2a5b8acf4ea"
+      "sha256": "b9c635e14ee1fd055bbf8779b20efb85b5eff17d66df342c4735683297373176"
     },
     {
       "path": "app/__init__.py",
@@ -45,11 +45,11 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "072a701ef1b1afd327ff398a8a77a3407830c21de2a074048f42cb075a53f1f0"
+      "sha256": "fd481d775532334bb0e0894ce04360be99df0b3c23fd1ec4a3e065c8bf3b5d92"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "b379947da44c9c48c4bd052fddbcbba4f01777d748b1631f34dd1db470222351"
+      "sha256": "ceb55eee528ca9f0b22b6a7ed9332771ad09ceccd442cc7470b07717b123dfdd"
     },
     {
       "path": "static/index.html",

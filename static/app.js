@@ -6,7 +6,7 @@ let CACHE = { pages: [], campaigns: [], templates: [] };
 
 const NAV = [
   ["dashboard", "▦"], ["customers", "👥"], ["customer_detail", "🧾"], ["automation", "⚙"], ["campaigns", "🎯"],
-  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["orders", "🧾"], ["ailab", "🧪"], ["promotions", "🎁"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
+  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["orders", "🧾"], ["ailab", "🧪"], ["promotions", "🎁"], ["autoreply", "🤖"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
   ["pancake", "🔗"], ["users", "👤"], ["settings", "🛠"],
 ];
 const VIEW_PERM = {
@@ -639,6 +639,50 @@ const VIEWS = {
           <button class="btn small danger" onclick="deletePromotion(${p.id})">Xóa</button>
         </div></div>`).join("") || '<p class="muted">Chưa có chương trình ưu đãi nào.</p>'}
       </div>`;
+  },
+
+  async autoreply(el) {
+    const s = await api("/api/settings");
+    const on = s.auto_reply_enabled === "1";
+    const dry = s.dry_run === "1";
+    el.innerHTML = `
+      <div class="card"><h3>Trạng thái tự động trả lời</h3>
+        <p>Chức năng: <span class="badge ${on ? "b-success" : "b-cancelled"}">${on ? "Đang bật" : "Đang tắt"}</span>
+        Chế độ gửi: <span class="badge ${dry ? "b-pending" : "b-success"}">${dry ? "Dry-run (chỉ ghi log, chưa gửi thật)" : "Gửi thật"}</span>
+        Cách duyệt: <b>${s.auto_reply_mode === "review" ? "Nhân viên duyệt nháp mới gửi" : "AI tự gửi ngay"}</b></p>
+        <div class="action-row">
+          <button class="btn ${on ? "danger" : "primary"}" onclick="toggleAutoReply(${on ? 0 : 1})">${on ? "Tắt tự động trả lời" : "Bật tự động trả lời"}</button>
+          <button class="btn" onclick="toggleDryRun(${dry ? 0 : 1})">${dry ? "Chuyển sang Gửi thật" : "Quay về Dry-run an toàn"}</button>
+        </div>
+        <p class="hint">Khuyến nghị chạy thật an toàn: bật chức năng, giữ Dry-run 1 buổi để xem log, chuyển chế độ duyệt nháp vài ngày đầu, ổn định mới cho AI tự gửi ngay.</p>
+      </div>
+      <div class="card"><h3>Cấu hình chi tiết</h3>
+        <label>Cách duyệt tin AI soạn</label>
+        <select id="ar-mode">
+          <option value="auto" ${s.auto_reply_mode !== "review" ? "selected" : ""}>AI tự gửi ngay</option>
+          <option value="review" ${s.auto_reply_mode === "review" ? "selected" : ""}>Soạn nháp, nhân viên duyệt mới gửi</option>
+        </select>
+        <div class="form-grid">
+          <div><label>Giờ yên lặng bắt đầu</label><input id="ar-quiet-start" type="time" value="${esc(s.quiet_start || "22:00")}"></div>
+          <div><label>Giờ yên lặng kết thúc</label><input id="ar-quiet-end" type="time" value="${esc(s.quiet_end || "07:00")}"></div>
+          <div><label>Tối đa tin chăm sóc mỗi Page mỗi ngày (0 = không giới hạn)</label>
+          <input id="ar-daily-limit" type="number" min="0" value="${esc(s.daily_limit_per_page || "0")}"></div>
+        </div>
+        <label>Kiến thức chung (Page chưa gán thương hiệu sẽ dùng phần này)</label>
+        <textarea id="ar-knowledge" style="min-height:130px">${esc(s.auto_reply_knowledge || "")}</textarea>
+        <button class="btn primary" style="margin-top:12px" onclick="saveAutoReply()">Lưu cấu hình</button>
+      </div>
+      <div class="card"><h3>Quy tắc an toàn đang áp dụng</h3>
+        <ul>
+          <li>Khách khiếu nại, hoàn tiền, muốn gặp nhân viên: chuyển người thật, AI không tự trả lời.</li>
+          <li>Nhân viên đã trả lời: AI tự nhường, không gửi chồng.</li>
+          <li>Khách chặn Page, từ chối nhận tin, bị loại trừ: không bao giờ nhắn.</li>
+          <li>Giá chỉ lấy từ catalog sản phẩm, ưu đãi chỉ giới thiệu chương trình đang bật.</li>
+          <li>Chỉ trả lời tin khách mới nhắn trong 10 phút, không trả lời tồn đọng cũ.</li>
+        </ul>
+        <div id="ai-drafts-box"></div>
+      </div>`;
+    loadAiDrafts();
   },
 
   async automation(el) {
@@ -1668,4 +1712,33 @@ async function deletePromotion(id) {
   if (!confirm("Xóa hẳn chương trình này? Nếu chỉ tạm dừng, hãy bấm Tắt để sau này bật lại.")) return;
   try { await api("/api/promotions/" + id, { method: "DELETE" }); go("promotions"); }
   catch (e) { toast(e.message); }
+}
+
+async function saveAutoReply() {
+  try {
+    const s = await api("/api/settings");
+    await api("/api/settings", { method: "PUT", body: { ...s,
+      auto_reply_mode: $("#ar-mode").value,
+      quiet_start: $("#ar-quiet-start").value,
+      quiet_end: $("#ar-quiet-end").value,
+      daily_limit_per_page: $("#ar-daily-limit").value,
+      auto_reply_knowledge: $("#ar-knowledge").value } });
+    toast(t("saved")); go("autoreply");
+  } catch (e) { toast(e.message); }
+}
+async function toggleAutoReply(on) {
+  if (on && !confirm("Bật tự động trả lời khách hàng? Nếu đang Gửi thật, AI sẽ nhắn khách thật ngay khi khách nhắn tin.")) return;
+  try {
+    const s = await api("/api/settings");
+    await api("/api/settings", { method: "PUT", body: { ...s, auto_reply_enabled: on ? "1" : "0" } });
+    go("autoreply");
+  } catch (e) { toast(e.message); }
+}
+async function toggleDryRun(dry) {
+  if (!dry && !confirm("Chuyển sang GỬI THẬT? Tin chăm sóc và trả lời tự động sẽ gửi đến khách thật. Hãy chắc chắn đã kiểm tra log Dry-run.")) return;
+  try {
+    const s = await api("/api/settings");
+    await api("/api/settings", { method: "PUT", body: { ...s, dry_run: dry ? "1" : "0" } });
+    go("autoreply");
+  } catch (e) { toast(e.message); }
 }
