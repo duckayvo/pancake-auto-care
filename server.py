@@ -893,7 +893,7 @@ def main():
     server = ThreadingHTTPServer((host, PORT), Handler)
     print(f"PANCAKE AUTO CARE đang chạy tại http://localhost:{PORT}")
     print("Đăng nhập lần đầu: admin / admin123 (hệ thống sẽ yêu cầu đổi mật khẩu)")
-    if os.environ.get("PAC_DESKTOP") == "1":
+    if os.environ.get("PAC_DESKTOP") == "1" and os.environ.get("PAC_NO_BROWSER") != "1":
         def _open_browser():
             time.sleep(1.0)
             try:
