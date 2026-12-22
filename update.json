@@ -1,11 +1,11 @@
 {
-  "version": "3.2.1",
+  "version": "3.2.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.2.1: giảm nóng máy, tối ưu hiệu năng nền và giao diện",
+  "notes": "Bản 3.2.2: sửa lỗi chiến dịch mới không lên lịch cho khách đã từng thuộc chiến dịch cũ",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "3822728783049fc2f22a56d1ee74d62352c49fbf81c6b54b50830d6f61c3af22"
+      "sha256": "79b9fb49a71869140833837e3a27ae1722a41faf59746519fde5e1346f9dd5b8"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "44f5a3670708fe562ad03cbcfa9c8558bae4ad8281ed4c6a0dc6230b53f56698"
+      "sha256": "315bb2ae956291923e8fc8c072dc95007656f30f66ac81ed3e99fc64dd136876"
     },
     {
       "path": "app/license.py",

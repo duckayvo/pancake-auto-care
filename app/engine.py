@@ -320,7 +320,10 @@ def eligibility(customer, campaign=None, now=None, check_hours=True):
             return False, "campaign_inactive"
         if not campaign_matches_time(customer, campaign, now):
             return False, "outside_target_range"
-        if customer.get("followups_sent", 0) >= campaign.get("max_followups", 3):
+        sent_in_campaign = db.query_one(
+            "SELECT COUNT(*) n FROM history WHERE customer_id=? AND campaign_id=? "
+            "AND status IN ('success','dry_run')", (customer["id"], campaign["id"]))["n"]
+        if sent_in_campaign >= campaign.get("max_followups", 3):
             return False, "max_followups"
         if check_hours and not _within_send_hours(campaign, now):
             return False, "outside_send_hours"
@@ -345,8 +348,9 @@ def _within_send_hours(campaign, now):
     return to_min(campaign.get("send_start", "07:00")) <= cur <= to_min(campaign.get("send_end", "22:00"))
 
 
-def idempotency_key(customer, step):
-    raw = f"{customer.get('page_ref')}:{customer.get('conversation_id')}:{step}:{customer.get('anchor_at')}"
+def idempotency_key(customer, step, campaign_id=None):
+    raw = (f"{customer.get('page_ref')}:{customer.get('conversation_id')}:"
+           f"{campaign_id}:{step}:{customer.get('anchor_at')}")
     return hashlib.sha256(raw.encode()).hexdigest()[:40]
 
 
@@ -383,8 +387,11 @@ def stop_sequence(customer_id, reason, new_status=None):
     )
 
 
-def record_customer_message(customer_id, body, external_id=None, when=None):
-    """Khách nhắn tin mới -> dừng chăm sóc ngay; nhận diện từ chối/đặt hàng."""
+def record_customer_message(customer_id, body, external_id=None, when=None, historical=False):
+    """Khách nhắn tin mới -> dừng chăm sóc ngay; nhận diện từ chối/đặt hàng.
+    historical=True khi nhập lịch sử cũ lần đầu (kéo khách cũ): chỉ ghi mốc
+    thời gian/cờ từ chối/đặt hàng, không sinh dòng lịch sử 'khách phản hồi'
+    cho từng tin cũ và không huỷ lịch đang chờ."""
     when = when or db.now_utc()
     cust = db.query_one("SELECT * FROM customers WHERE id=?", (customer_id,))
     if not cust:
@@ -403,18 +410,23 @@ def record_customer_message(customer_id, body, external_id=None, when=None):
     )
     if contains_keyword(body, "optout_keywords"):
         db.execute("UPDATE customers SET opted_out=1 WHERE id=?", (customer_id,))
-        stop_sequence(customer_id, "opt_out", "stopped")
+        if not historical:
+            stop_sequence(customer_id, "opt_out", "stopped")
         return
     if contains_keyword(body, "order_keywords"):
         db.execute("UPDATE customers SET order_status='ordered' WHERE id=?", (customer_id,))
-        db.execute(
-            "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
-            " VALUES(?,?,0,'Khách đã chuyển đổi thành đơn hàng',?,'converted',?)",
-            (customer_id, cust.get("campaign_id"), db.iso(when), db.iso(when)),
-        )
+        if not historical:
+            db.execute(
+                "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+                " VALUES(?,?,0,'Khách đã chuyển đổi thành đơn hàng',?,'converted',?)",
+                (customer_id, cust.get("campaign_id"), db.iso(when), db.iso(when)),
+            )
         if not care_all():
-            stop_sequence(customer_id, "purchased", "purchased")
+            if not historical:
+                stop_sequence(customer_id, "purchased", "purchased")
             return
+    if historical:
+        return
     if care_all():
         # Chăm sóc mọi khách: khách nhắn lại -> mở chu kỳ chăm sóc mới từ mốc này,
         # huỷ lịch cũ để không gửi dồn, đếm lại số lần chăm sóc.
@@ -505,7 +517,10 @@ def ensure_schedule(customer, campaign, now=None):
         steps = json.loads(campaign.get("steps") or "[]")
     except ValueError:
         steps = []
-    step_no = customer.get("followups_sent", 0) + 1
+    sent_in_campaign = db.query_one(
+        "SELECT COUNT(*) n FROM history WHERE customer_id=? AND campaign_id=? "
+        "AND status IN ('success','dry_run')", (customer["id"], campaign["id"]))["n"]
+    step_no = sent_in_campaign + 1
     if step_no > len(steps) or step_no > campaign.get("max_followups", 3):
         return None
     anchor = (db.parse_iso(customer.get("anchor_at")) or db.parse_iso(customer.get("last_staff_at"))
@@ -520,7 +535,7 @@ def ensure_schedule(customer, campaign, now=None):
         when = expires - timedelta(minutes=30)
     if when < now:
         when = now  # đã quá hạn -> đến lịch ngay (vẫn kiểm tra điều kiện khi gửi)
-    key = idempotency_key(customer, step_no)
+    key = idempotency_key(customer, step_no, campaign["id"])
     existing = db.query_one("SELECT * FROM scheduled WHERE idempotency_key=?", (key,))
     if existing:
         return existing
