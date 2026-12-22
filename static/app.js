@@ -314,7 +314,7 @@ const VIEWS = {
   async customers(el) {
     const q = new URLSearchParams({
       search: el.dataset.search || "", status: el.dataset.status || "",
-      page_id: el.dataset.page || "" });
+      page_id: el.dataset.page || "", from: el.dataset.from || "", to: el.dataset.to || "" });
     const d = await api("/api/customers?" + q);
     el.innerHTML = `
       <div class="toolbar">
@@ -325,6 +325,10 @@ const VIEWS = {
         <select id="cust-page"><option value="">${t("all_pages")}</option>
           ${CACHE.pages.map(p => `<option value="${p.id}" ${el.dataset.page == p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
         </select>
+        <label class="muted">${t("filter_from")}</label>
+        <input id="cust-from" type="date" value="${esc(el.dataset.from || "")}">
+        <label class="muted">${t("filter_to")}</label>
+        <input id="cust-to" type="date" value="${esc(el.dataset.to || "")}">
       </div>
       <div class="card"><div class="table-wrap"><table>
         <thead><tr><th>${t("col_customer")}</th><th>${t("col_page")}</th><th>${t("col_product")}</th>
@@ -344,6 +348,8 @@ const VIEWS = {
       timer = setTimeout(() => { el.dataset.search = e.target.value; VIEWS.customers(el); }, 350); };
     $("#cust-status").onchange = e => { el.dataset.status = e.target.value; VIEWS.customers(el); };
     $("#cust-page").onchange = e => { el.dataset.page = e.target.value; VIEWS.customers(el); };
+    $("#cust-from").onchange = e => { el.dataset.from = e.target.value; VIEWS.customers(el); };
+    $("#cust-to").onchange = e => { el.dataset.to = e.target.value; VIEWS.customers(el); };
   },
 
   async automation(el) {
@@ -389,6 +395,7 @@ const VIEWS = {
               <div class="muted" style="margin-top:5px">
                 ${t("campaign_pages")}: ${esc(pageNames || t("all_pages"))} ·
                 ${t("campaign_group")}: ${esc(t("group_" + c.customer_group))} ·
+                ${t("target_range")}: ${esc(targetLabel(c))} ·
                 ${t("send_hours")}: ${esc(c.send_start)}–${esc(c.send_end)} ·
                 ${t("max_followups")}: ${c.max_followups}</div>
               <div class="muted">${steps.map((s, i) =>
@@ -797,6 +804,26 @@ function openModal(html) {
 }
 function closeModal() { $("#modal").classList.add("hidden"); }
 
+function targetLabel(c) {
+  if (!c || !c.target_mode || c.target_mode === "all") return t("target_all");
+  if (c.target_mode === "custom") return `${c.target_from || "…"} → ${c.target_to || "…"}`;
+  const lo = c.target_days_min, hi = c.target_days_max;
+  if (lo === 0 && hi === 7) return t("target_recent7");
+  if (lo === 0 && hi === 30) return t("target_recent30");
+  if (lo === 30 && hi === 90) return t("target_old_1_3m");
+  if (lo === 90 && (hi === null || hi === undefined)) return t("target_old_3m");
+  return `${lo ?? 0}–${hi ?? "∞"} ${t("days_ago") || "ngày trước"}`;
+}
+function targetPreset(c) {
+  if (!c || !c.target_mode || c.target_mode === "all") return "all";
+  if (c.target_mode === "custom") return "custom";
+  const lo = c.target_days_min, hi = c.target_days_max;
+  if (lo === 0 && hi === 7) return "recent7";
+  if (lo === 0 && hi === 30) return "recent30";
+  if (lo === 30 && hi === 90) return "old_1_3m";
+  if (lo === 90 && (hi === null || hi === undefined)) return "old_3m";
+  return "custom";
+}
 function campaignForm(id) {
   const c = id ? CACHE.campaigns.find(x => x.id === id) : null;
   const steps = c ? JSON.parse(c.steps || "[]") : [
@@ -833,6 +860,21 @@ function campaignForm(id) {
         <label><input type="checkbox" id="cf-active" ${!c || c.active ? "checked" : ""}> ${t("active")}</label>
       </div></div>
     </div>
+    <div class="form-grid">
+      <div><label>${t("target_range")}</label><select id="cf-target" onchange="document.querySelectorAll('.cf-custom-date').forEach(e=>e.classList.toggle('hidden', this.value!=='custom'))">
+        ${[["all","target_all"],["recent7","target_recent7"],["recent30","target_recent30"],["old_1_3m","target_old_1_3m"],["old_3m","target_old_3m"],["custom","target_custom"]].map(([v,k]) =>
+          `<option value="${v}" ${targetPreset(c) === v ? "selected" : ""}>${t(k)}</option>`).join("")}
+      </select></div>
+      <div><label>${t("target_basis")}</label><select id="cf-basis">
+        <option value="last" ${!c || c.target_basis !== "first" ? "selected" : ""}>${t("basis_last")}</option>
+        <option value="first" ${c && c.target_basis === "first" ? "selected" : ""}>${t("basis_first")}</option>
+      </select></div>
+      <div class="cf-custom-date ${targetPreset(c) === "custom" ? "" : "hidden"}"><label>${t("target_from")}</label>
+        <input id="cf-from" type="date" value="${esc(c ? c.target_from || "" : "")}"></div>
+      <div class="cf-custom-date ${targetPreset(c) === "custom" ? "" : "hidden"}"><label>${t("target_to")}</label>
+        <input id="cf-to" type="date" value="${esc(c ? c.target_to || "" : "")}"></div>
+    </div>
+    <p class="muted">${t("target_hint")}</p>
     <label>${t("work_days")}</label>
     <div class="check-row">${dayKeys.map((k, i) =>
       `<label><input type="checkbox" class="cf-day" value="${i}" ${workDays.includes(i) ? "checked" : ""}> ${t(k)}</label>`).join("")}</div>
@@ -875,6 +917,13 @@ async function saveCampaign(id) {
     active: $("#cf-active").checked,
     work_days: [...document.querySelectorAll(".cf-day:checked")].map(x => parseInt(x.value)),
     steps };
+  const preset = $("#cf-target").value;
+  const ranges = { recent7: [0, 7], recent30: [0, 30], old_1_3m: [30, 90], old_3m: [90, null] };
+  if (preset === "all") Object.assign(body, { target_mode: "all", target_days_min: null, target_days_max: null, target_from: "", target_to: "" });
+  else if (preset === "custom") Object.assign(body, { target_mode: "custom", target_days_min: null, target_days_max: null,
+    target_from: $("#cf-from").value, target_to: $("#cf-to").value });
+  else Object.assign(body, { target_mode: "relative", target_days_min: ranges[preset][0], target_days_max: ranges[preset][1], target_from: "", target_to: "" });
+  body.target_basis = $("#cf-basis").value;
   try {
     if (id) await api(`/api/campaigns/${id}`, { method: "PUT", body });
     else await api("/api/campaigns", { method: "POST", body });

@@ -604,6 +604,12 @@ class Handler(BaseHTTPRequestHandler):
         if qs.get("page_id"):
             sql += " AND page_ref=?"
             params.append(int(qs["page_id"]))
+        if qs.get("from"):
+            sql += " AND substr(last_customer_at,1,10)>=?"
+            params.append(qs["from"])
+        if qs.get("to"):
+            sql += " AND substr(last_customer_at,1,10)<=?"
+            params.append(qs["to"])
         sort = qs.get("sort", "next_followup_at")
         if sort not in ("next_followup_at", "last_customer_at", "last_staff_at", "name", "followups_sent"):
             sort = "next_followup_at"
@@ -757,13 +763,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Cần tên chiến dịch"}, 400)
             rid = db.execute(
                 "INSERT INTO campaigns(name,page_ids,customer_group,steps,max_followups,send_start,"
-                "send_end,work_days,ai_style,use_ai,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                "send_end,work_days,ai_style,use_ai,active,created_at,target_mode,target_days_min,"
+                "target_days_max,target_from,target_to,target_basis) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (body["name"], json.dumps(body.get("page_ids", [])),
                  body.get("customer_group", "all"), json.dumps(body.get("steps", [])),
                  int(body.get("max_followups", 3)), body.get("send_start", "07:00"),
                  body.get("send_end", "22:00"), json.dumps(body.get("work_days", list(range(7)))),
                  body.get("ai_style", "friendly"), 1 if body.get("use_ai") else 0,
-                 1 if body.get("active", True) else 0, now))
+                 1 if body.get("active", True) else 0, now,
+                 body.get("target_mode", "all"), body.get("target_days_min"),
+                 body.get("target_days_max"), body.get("target_from", ""),
+                 body.get("target_to", ""), body.get("target_basis", "last")))
         else:  # pages
             if not body.get("page_id") or not body.get("name"):
                 return self.send_json({"error": "Cần Page ID và tên Page"}, 400)
@@ -789,7 +799,8 @@ class Handler(BaseHTTPRequestHandler):
         elif kind == "campaigns":
             db.execute(
                 "UPDATE campaigns SET name=?,page_ids=?,customer_group=?,steps=?,max_followups=?,"
-                "send_start=?,send_end=?,work_days=?,ai_style=?,use_ai=?,active=? WHERE id=?",
+                "send_start=?,send_end=?,work_days=?,ai_style=?,use_ai=?,active=?,target_mode=?,"
+                "target_days_min=?,target_days_max=?,target_from=?,target_to=?,target_basis=? WHERE id=?",
                 (body.get("name", row["name"]),
                  json.dumps(body.get("page_ids", json.loads(row["page_ids"] or "[]"))),
                  body.get("customer_group", row["customer_group"]),
@@ -799,7 +810,13 @@ class Handler(BaseHTTPRequestHandler):
                  json.dumps(body.get("work_days", json.loads(row["work_days"] or "[]"))),
                  body.get("ai_style", row["ai_style"]),
                  1 if body.get("use_ai", row["use_ai"]) else 0,
-                 1 if body.get("active", row["active"]) else 0, rid))
+                 1 if body.get("active", row["active"]) else 0,
+                 body.get("target_mode", row.get("target_mode", "all")),
+                 body.get("target_days_min", row.get("target_days_min")),
+                 body.get("target_days_max", row.get("target_days_max")),
+                 body.get("target_from", row.get("target_from", "")),
+                 body.get("target_to", row.get("target_to", "")),
+                 body.get("target_basis", row.get("target_basis", "last")), rid))
         else:
             token_enc = row["token_enc"]
             if body.get("token"):

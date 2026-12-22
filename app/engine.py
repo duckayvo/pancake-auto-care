@@ -184,6 +184,38 @@ def care_all():
     return db.get_setting("care_all_customers", "1") == "1"
 
 
+def campaign_matches_time(customer, campaign, now=None):
+    """Khách có thuộc khoảng thời gian chiến dịch nhắm tới không.
+    relative: khách nhắn cách đây từ target_days_min đến target_days_max ngày.
+    custom: ngày khách nhắn nằm trong [target_from, target_to]."""
+    mode = (campaign or {}).get("target_mode") or "all"
+    if mode == "all":
+        return True
+    now = now or db.now_utc()
+    basis = customer.get("first_customer_at") if campaign.get("target_basis") == "first" \
+        else customer.get("last_customer_at")
+    when = db.parse_iso(basis) or db.parse_iso(customer.get("created_at"))
+    if not when:
+        return False
+    if mode == "relative":
+        age_days = (now - when).total_seconds() / 86400
+        lo = campaign.get("target_days_min")
+        hi = campaign.get("target_days_max")
+        if lo is not None and age_days < lo:
+            return False
+        if hi is not None and age_days > hi:
+            return False
+        return True
+    if mode == "custom":
+        day = (when + timedelta(hours=_tz_offset())).strftime("%Y-%m-%d")
+        if campaign.get("target_from") and day < campaign["target_from"]:
+            return False
+        if campaign.get("target_to") and day > campaign["target_to"]:
+            return False
+        return True
+    return True
+
+
 def eligibility(customer, campaign=None, now=None, check_hours=True):
     """Kiểm tra khách có được gửi tin chăm sóc ngay lúc này không.
     Trả về (đủ_điều_kiện, mã_lý_do)."""
@@ -213,6 +245,8 @@ def eligibility(customer, campaign=None, now=None, check_hours=True):
     if campaign:
         if not campaign.get("active"):
             return False, "campaign_inactive"
+        if not campaign_matches_time(customer, campaign, now):
+            return False, "outside_target_range"
         if customer.get("followups_sent", 0) >= campaign.get("max_followups", 3):
             return False, "max_followups"
         if check_hours and not _within_send_hours(campaign, now):
@@ -282,8 +316,9 @@ def record_customer_message(customer_id, body, external_id=None, when=None):
     except Exception:
         return  # sự kiện trùng (external_id đã có) -> bỏ qua
     db.execute(
-        "UPDATE customers SET last_customer_at=?, last_sender='customer', blocked=0, updated_at=? WHERE id=?",
-        (db.iso(when), db.iso(when), customer_id),
+        "UPDATE customers SET last_customer_at=?, last_sender='customer', blocked=0, "
+        "first_customer_at=COALESCE(first_customer_at, ?), updated_at=? WHERE id=?",
+        (db.iso(when), db.iso(when), db.iso(when), customer_id),
     )
     if contains_keyword(body, "optout_keywords"):
         db.execute("UPDATE customers SET opted_out=1 WHERE id=?", (customer_id,))
@@ -354,11 +389,9 @@ def record_staff_message(customer_id, body, external_id=None, when=None, is_ours
 
 
 # ---------------------------------------------------------------- lên lịch
-def campaign_for(customer):
-    if customer.get("campaign_id"):
-        c = db.query_one("SELECT * FROM campaigns WHERE id=?", (customer["campaign_id"],))
-        if c:
-            return c
+def campaign_for(customer, now=None):
+    now = now or db.now_utc()
+    candidates = []
     for c in db.query("SELECT * FROM campaigns WHERE active=1 ORDER BY id"):
         try:
             page_ids = json.loads(c.get("page_ids") or "[]")
@@ -366,8 +399,21 @@ def campaign_for(customer):
             page_ids = []
         if page_ids and customer.get("page_ref") not in page_ids:
             continue
-        return c
-    return None
+        if not campaign_matches_time(customer, c, now):
+            continue
+        candidates.append(c)
+    if not candidates:
+        return None
+    # Ưu tiên chiến dịch nhắm khoảng thời gian cụ thể (khách cũ/khách mới)
+    # hơn chiến dịch chung cho mọi khách.
+    for c in candidates:
+        if (c.get("target_mode") or "all") != "all":
+            return c
+    if customer.get("campaign_id"):
+        for c in candidates:
+            if c["id"] == customer["campaign_id"]:
+                return c
+    return candidates[0]
 
 
 def ensure_schedule(customer, campaign, now=None):

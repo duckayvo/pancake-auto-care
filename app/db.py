@@ -107,6 +107,12 @@ CREATE TABLE IF NOT EXISTS campaigns(
   send_start TEXT NOT NULL DEFAULT '07:00',
   send_end TEXT NOT NULL DEFAULT '22:00',
   work_days TEXT NOT NULL DEFAULT '[0,1,2,3,4,5,6]',  -- 0=Thứ 2 ... 6=Chủ nhật
+  target_mode TEXT NOT NULL DEFAULT 'all',      -- all | relative | custom (khoảng thời gian khách nhắn)
+  target_days_min INTEGER,                      -- relative: khách nhắn cách đây từ X ngày
+  target_days_max INTEGER,                      -- relative: đến Y ngày (NULL = không giới hạn)
+  target_from TEXT NOT NULL DEFAULT '',         -- custom: từ ngày YYYY-MM-DD
+  target_to TEXT NOT NULL DEFAULT '',           -- custom: đến ngày YYYY-MM-DD
+  target_basis TEXT NOT NULL DEFAULT 'last',    -- last = lần nhắn gần nhất | first = lần nhắn đầu tiên
   ai_style TEXT NOT NULL DEFAULT 'friendly',    -- friendly | professional | sales
   use_ai INTEGER NOT NULL DEFAULT 0,
   active INTEGER NOT NULL DEFAULT 1,
@@ -132,6 +138,7 @@ CREATE TABLE IF NOT EXISTS customers(
   status TEXT NOT NULL DEFAULT 'new_consulted',
   -- new_consulted|waiting|due|sent1|sent2|sent3|replied|purchased|stopped|ineligible
   last_customer_at TEXT,
+  first_customer_at TEXT,
   last_staff_at TEXT,
   last_sender TEXT NOT NULL DEFAULT '',         -- customer | staff | system
   anchor_at TEXT,                               -- mốc tin tư vấn gốc để tính lịch chăm sóc
@@ -255,6 +262,20 @@ def init_db(seed=True):
             conn().execute("ALTER TABLE customers ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0")
         if "conv_hash" not in ccols:
             conn().execute("ALTER TABLE customers ADD COLUMN conv_hash TEXT NOT NULL DEFAULT ''")
+        kcols = [r[1] for r in conn().execute("PRAGMA table_info(campaigns)").fetchall()]
+        for col, ddl in [
+            ("target_mode", "ALTER TABLE campaigns ADD COLUMN target_mode TEXT NOT NULL DEFAULT 'all'"),
+            ("target_days_min", "ALTER TABLE campaigns ADD COLUMN target_days_min INTEGER"),
+            ("target_days_max", "ALTER TABLE campaigns ADD COLUMN target_days_max INTEGER"),
+            ("target_from", "ALTER TABLE campaigns ADD COLUMN target_from TEXT NOT NULL DEFAULT ''"),
+            ("target_to", "ALTER TABLE campaigns ADD COLUMN target_to TEXT NOT NULL DEFAULT ''"),
+            ("target_basis", "ALTER TABLE campaigns ADD COLUMN target_basis TEXT NOT NULL DEFAULT 'last'"),
+        ]:
+            if col not in kcols:
+                conn().execute(ddl)
+        if "first_customer_at" not in ccols:
+            conn().execute("ALTER TABLE customers ADD COLUMN first_customer_at TEXT")
+            conn().execute("UPDATE customers SET first_customer_at=last_customer_at WHERE first_customer_at IS NULL")
         for idx in [
             "CREATE INDEX IF NOT EXISTS idx_customers_status ON customers(status)",
             "CREATE INDEX IF NOT EXISTS idx_customers_updated ON customers(updated_at DESC)",
