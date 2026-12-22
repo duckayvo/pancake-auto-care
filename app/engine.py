@@ -322,7 +322,8 @@ def eligibility(customer, campaign=None, now=None, check_hours=True):
             return False, "outside_target_range"
         sent_in_campaign = db.query_one(
             "SELECT COUNT(*) n FROM history WHERE customer_id=? AND campaign_id=? "
-            "AND status IN ('success','dry_run')", (customer["id"], campaign["id"]))["n"]
+            "AND status IN ('success','dry_run') AND created_at>=?",
+            (customer["id"], campaign["id"], campaign.get("created_at") or ""))["n"]
         if sent_in_campaign >= campaign.get("max_followups", 3):
             return False, "max_followups"
         if check_hours and not _within_send_hours(campaign, now):
@@ -519,7 +520,8 @@ def ensure_schedule(customer, campaign, now=None):
         steps = []
     sent_in_campaign = db.query_one(
         "SELECT COUNT(*) n FROM history WHERE customer_id=? AND campaign_id=? "
-        "AND status IN ('success','dry_run')", (customer["id"], campaign["id"]))["n"]
+        "AND status IN ('success','dry_run') AND created_at>=?",
+        (customer["id"], campaign["id"], campaign.get("created_at") or ""))["n"]
     step_no = sent_in_campaign + 1
     if step_no > len(steps) or step_no > campaign.get("max_followups", 3):
         return None

@@ -1,11 +1,11 @@
 {
-  "version": "3.2.2",
+  "version": "3.2.3",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.2.2: sửa lỗi chiến dịch mới không lên lịch cho khách đã từng thuộc chiến dịch cũ",
+  "notes": "Bản 3.2.3: sửa lỗi lên lịch chiến dịch khách cũ",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "79b9fb49a71869140833837e3a27ae1722a41faf59746519fde5e1346f9dd5b8"
+      "sha256": "8bac95a38f37afadb73bad656f4abdeaea9a73b43bc160a8ba2282b5d61018cf"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "315bb2ae956291923e8fc8c072dc95007656f30f66ac81ed3e99fc64dd136876"
+      "sha256": "e05c31fe20666e964d8966d03e41fcead431faa70a375cbc81cc85db7855d4a3"
     },
     {
       "path": "app/license.py",
