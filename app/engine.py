@@ -257,6 +257,10 @@ def care_all():
     return db.get_setting("care_all_customers", "1") == "1"
 
 
+def _norm_tag(name):
+    return " ".join(str(name or "").strip().upper().split())
+
+
 def campaign_matches_time(customer, campaign, now=None):
     """Khách có thuộc khoảng thời gian chiến dịch nhắm tới không.
     relative: khách nhắn cách đây từ target_days_min đến target_days_max ngày.
@@ -321,12 +325,12 @@ def eligibility(customer, campaign=None, now=None, check_hours=True):
         if not campaign_matches_time(customer, campaign, now):
             return False, "outside_target_range"
         try:
-            cust_tags = set(json.loads(customer.get("tags") or "[]"))
+            cust_tags = {_norm_tag(x) for x in json.loads(customer.get("tags") or "[]")}
         except ValueError:
             cust_tags = set()
         try:
-            include = set(json.loads(campaign.get("include_tags") or "[]"))
-            exclude = set(json.loads(campaign.get("exclude_tags") or "[]"))
+            include = {_norm_tag(x) for x in json.loads(campaign.get("include_tags") or "[]")}
+            exclude = {_norm_tag(x) for x in json.loads(campaign.get("exclude_tags") or "[]")}
         except ValueError:
             include, exclude = set(), set()
         if include and not (cust_tags & include):
@@ -510,9 +514,9 @@ def campaign_for(customer, now=None, campaigns=None):
         if not campaign_matches_time(customer, c, now):
             continue
         try:
-            cust_tags = set(json.loads(customer.get("tags") or "[]"))
-            include = set(json.loads(c.get("include_tags") or "[]"))
-            exclude = set(json.loads(c.get("exclude_tags") or "[]"))
+            cust_tags = {_norm_tag(x) for x in json.loads(customer.get("tags") or "[]")}
+            include = {_norm_tag(x) for x in json.loads(c.get("include_tags") or "[]")}
+            exclude = {_norm_tag(x) for x in json.loads(c.get("exclude_tags") or "[]")}
         except ValueError:
             cust_tags, include, exclude = set(), set(), set()
         if include and not (cust_tags & include):
@@ -799,6 +803,14 @@ def sync_page(page):
     if not token:
         raise PancakeError("Chưa có Page Access Token")
     client = PancakeClient(page["page_id"], token)
+    tag_map = {}
+    try:
+        tag_data = client.list_tags()
+        for tg in (tag_data.get("tags") or []) if isinstance(tag_data, dict) else []:
+            if isinstance(tg, dict) and tg.get("id") is not None:
+                tag_map[str(tg["id"])] = tg.get("text") or tg.get("name") or str(tg["id"])
+    except Exception:
+        pass
     data = client.list_conversations()
     convs = data.get("conversations", []) if isinstance(data, dict) else []
     now = db.now_utc()
@@ -835,9 +847,9 @@ def sync_page(page):
         tag_names = []
         for tg in raw_tags if isinstance(raw_tags, list) else []:
             if isinstance(tg, dict):
-                nm = tg.get("name") or tg.get("text") or str(tg.get("id") or "")
+                nm = tg.get("text") or tg.get("name") or tag_map.get(str(tg.get("id")), str(tg.get("id") or ""))
             else:
-                nm = str(tg)
+                nm = tag_map.get(str(tg), str(tg))
             if nm:
                 tag_names.append(nm)
         if json.dumps(sorted(tag_names), ensure_ascii=False) != (existing.get("tags") or "[]"):

@@ -1,11 +1,11 @@
 {
-  "version": "3.3.0",
+  "version": "3.3.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.3.0: đồng bộ thẻ Pancake, chiến dịch bao gồm/loại trừ thẻ",
+  "notes": "Bản 3.3.1: đồng bộ đúng tên thẻ Pancake, loại trừ thẻ hoạt động chuẩn",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "5eee6c0c5c6901f5e523f0a434bca4106e1ff7136deb451f982b0bb1a7b13716"
+      "sha256": "ef2a79c2f7dc37800a73fd9930b307824ce20af920cbc7159323456418e77e6b"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "1eeec52bc45023d6501127fa167f137f15411786fef9fad314ba41706f8e454d"
+      "sha256": "3f3cca377117b08133bd8cd22c95fda20b4443e4afd0f5fb4165ed5d7f86b507"
     },
     {
       "path": "app/license.py",
