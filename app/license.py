@@ -97,3 +97,9 @@ def has_feature(feature):
 
 def features():
     return {k: has_feature(k) for k in PRO_FEATURES}
+
+
+def is_owner():
+    """Chủ sản phẩm: mã vĩnh viễn. Chỉ chủ mới thấy địa chỉ kiểm tra cập nhật."""
+    st = status()
+    return st["state"] == "licensed" and st.get("plan") == "vinh-vien"

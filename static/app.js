@@ -684,10 +684,13 @@ const VIEWS = {
             <option value="builtin" ${s.ai_provider === "builtin" ? "selected" : ""}>${t("ai_builtin")}</option>
             <option value="openai_compatible" ${s.ai_provider === "openai_compatible" ? "selected" : ""}>${t("ai_external")}</option>
           </select>
+          <div id="ai-external-fields" class="${s.ai_provider === "builtin" ? "hidden" : ""}">
           <label>${t("ai_base_url")}</label><input id="set-ai-url" value="${esc(s.ai_base_url)}">
           <label>${t("ai_model")}</label><input id="set-ai-model" value="${esc(s.ai_model)}">
           <label>${t("ai_key")}${s.ai_api_key_set ? " — " + t("key_saved") : ""}</label>
           <input id="set-ai-key" type="password" autocomplete="off">
+          </div>
+          <p class="hint">Bộ máy nội bộ: app tự soạn tin bằng mẫu thông minh có sẵn, miễn phí, không cần khoá. AI bên ngoài: dùng ChatGPT/Gemini qua API, tốn phí theo lượng dùng, tin tự nhiên hơn.</p>
           <button class="btn primary" style="margin-top:16px" onclick="saveSettings()">${t("btn_save")}</button>
         </div>
         <div class="card"><h3>${t("settings_keywords")}</h3>
@@ -699,9 +702,9 @@ const VIEWS = {
         </div>
         <div class="card"><h3>${t("settings_update")}</h3>
           <p>${t("current_version")}: <b id="app-version">…</b></p>
-          <label>${t("update_url")}</label><input id="set-update-url" value="${esc(s.update_url || "")}" placeholder="https://.../update.json">
+          ${s.is_owner ? `<label>${t("update_url")}</label><input id="set-update-url" value="${esc(s.update_url || "")}" placeholder="https://.../update.json">` : ""}
           <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn" onclick="saveSettings()">${t("btn_save")}</button>
+            ${s.is_owner ? `<button class="btn" onclick="saveSettings()">${t("btn_save")}</button>` : ""}
             <button class="btn" onclick="checkUpdate()">${t("btn_check_update")}</button>
             <button class="btn primary hidden" id="btn-apply-update" onclick="applyUpdate()">${t("btn_apply_update")}</button>
           </div>

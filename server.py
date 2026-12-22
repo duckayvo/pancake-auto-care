@@ -941,6 +941,9 @@ class Handler(BaseHTTPRequestHandler):
         out = {k: db.get_setting(k) for k in keys}
         out["ai_api_key_set"] = bool(security.decrypt_secret(db.get_setting("ai_api_key_enc")))
         out["webhook_secret_set"] = bool(security.decrypt_secret(db.get_setting("webhook_secret_enc")))
+        out["is_owner"] = lic.is_owner()
+        if not out["is_owner"]:
+            out["update_url"] = ""  # địa chỉ cập nhật chỉ chủ sản phẩm được thấy
         return self.send_json({"settings": out})
 
     def put_settings(self, body, user):
@@ -949,6 +952,8 @@ class Handler(BaseHTTPRequestHandler):
                    "data_retention_days", "optout_keywords", "order_keywords"]
         for k in allowed:
             if k in body:
+                if k == "update_url" and not lic.is_owner():
+                    continue  # người dùng thường không sửa được địa chỉ cập nhật
                 db.set_setting(k, body[k])
         if body.get("ai_api_key"):
             db.set_setting("ai_api_key_enc", security.encrypt_secret(body["ai_api_key"]))
