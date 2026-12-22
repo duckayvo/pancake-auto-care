@@ -245,3 +245,46 @@ html[data-theme="dark"] .nav-item.active{background:rgba(31,126,166,.45)}
 html[data-theme="dark"] .b-sent,html[data-theme="dark"] .msg.system{color:#9fd4ec}
 .theme-btn{font-size:17px;line-height:1}
 .update-banner{border-color:var(--accent);background:var(--accent-soft);font-size:15px}
+
+/* ===== Phong cách iPhone: kính mờ, bo góc mềm, sáng trắng-cam nhạt / tối đen-xanh đen ===== */
+:root{
+  --bg:#fffaf4; --surface:rgba(255,255,255,.66); --text:#1c1c1e; --muted:#8a7a6d;
+  --border:rgba(240,160,100,.28); --accent:#ff8a3d; --accent-dark:#e56f1a;
+  --accent-soft:rgba(255,220,190,.6); --radius:18px;
+  --shadow:0 10px 34px rgba(230,140,70,.14);
+  --slime1:rgba(255,190,135,.5); --slime2:rgba(255,226,200,.55); --slime3:rgba(255,165,95,.32);
+  --input-bg:rgba(255,255,255,.78); --hover:rgba(255,190,140,.16);
+  --sidebar:rgba(255,255,255,.55); --sidebar-text:#5c4a3a;
+}
+html[data-theme="dark"]{
+  --bg:#000000; --surface:rgba(10,24,33,.66); --text:#f2f7fa; --muted:#8fb0c0;
+  --border:rgba(60,120,150,.35); --accent:#2e9fd8; --accent-dark:#4db8e8;
+  --accent-soft:rgba(16,64,90,.55); --shadow:0 10px 34px rgba(0,0,0,.6);
+  --slime1:rgba(8,60,90,.55); --slime2:rgba(4,32,50,.6); --slime3:rgba(14,100,140,.3);
+  --input-bg:rgba(8,22,31,.8); --hover:rgba(46,159,216,.14);
+  --sidebar:rgba(2,10,16,.7); --sidebar-text:#a9c9d9;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  letter-spacing:-.01em}
+.sidebar{backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);
+  border-right:1px solid var(--border)}
+.brand-name{color:var(--text)}
+.brand-sub{color:var(--muted)}
+.nav-item{border-radius:13px;font-weight:560}
+.nav-item:hover{background:var(--hover);color:var(--text)}
+.nav-item.active{background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(255,138,61,.35)}
+html[data-theme="dark"] .nav-item.active{box-shadow:0 6px 18px rgba(46,159,216,.35)}
+.user-box{color:var(--text)} .user-box .muted{color:var(--muted)}
+.btn.ghost{border-color:var(--border);color:var(--text)}
+.card,.kpi{border-radius:20px}
+input,select,textarea{border-radius:13px}
+.btn{border-radius:13px}
+.btn.primary{box-shadow:0 6px 18px rgba(255,138,61,.3)}
+html[data-theme="dark"] .btn.primary{box-shadow:0 6px 18px rgba(46,159,216,.3)}
+.logo-badge{border-radius:15px;background:linear-gradient(145deg,#ffb877,#ff8a3d)}
+html[data-theme="dark"] .logo-badge{background:linear-gradient(145deg,#123c52,#000)}
+.segmented{display:flex;background:var(--hover);border-radius:13px;padding:3px;gap:3px}
+.segmented button{flex:1;border:none;background:transparent;font:inherit;font-weight:600;
+  padding:9px 12px;border-radius:10px;cursor:pointer;color:var(--muted)}
+.segmented button.active{background:var(--surface);color:var(--text);
+  box-shadow:0 2px 10px rgba(0,0,0,.12)}

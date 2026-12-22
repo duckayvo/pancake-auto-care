@@ -1,11 +1,11 @@
 {
-  "version": "2.7.2",
+  "version": "2.8.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 2.7.2: giao diện sáng/tối slime, sửa lỗi báo sai bản mới nhất, banner thông báo cập nhật",
+  "notes": "Bản 2.8.0: giao diện phong cách iPhone, chọn sáng/tối trong Cài đặt",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "e6a1eb883b99b3cc3741f764ebdc3b434bb8f52f84e43bb1c6cab7fac66cdbc1"
+      "sha256": "dceb827995520dae388b7283c5bc7847ef58a16e8013318c3bb436feeb5dc51e"
     },
     {
       "path": "app/__init__.py",
@@ -37,11 +37,11 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "5a68be30ecdab686163a5760c043928943423b59ecc23000446b17cfab9235f9"
+      "sha256": "c4f5b9f7429ddb4a16bbd0534b8f2f5195f360c213bd3c0829d4286eeec7eb5e"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "1d2ee6010d2afdd92c016397f71ebab7847827d293e5754fd475929552cdfd04"
+      "sha256": "0d4f626278c6c0fc4c66b0ee22d0e026ea8e7ef7f713e7f2e5324589d8d205a6"
     },
     {
       "path": "static/index.html",
@@ -49,7 +49,7 @@
     },
     {
       "path": "static/style.css",
-      "sha256": "45e524ea4b810d454bcb009604016c5c3854a169c66a7ff80c7f574d77cbe2aa"
+      "sha256": "e2c732f396c95f0762abfd39fda72fda6cee7f455c66dab12bf613a6d84eb720"
     }
   ]
 }

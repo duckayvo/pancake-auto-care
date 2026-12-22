@@ -91,6 +91,11 @@ async function applyUpdateNow() {
     if (bar) bar.remove();
   } catch (e) { toast(e.message); }
 }
+function syncThemeSetting() {
+  const cur = document.documentElement.dataset.theme || "light";
+  document.querySelectorAll("#set-theme button").forEach(b =>
+    b.classList.toggle("active", b.dataset.theme === cur));
+}
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   localStorage.setItem("pac_theme", theme);
@@ -602,6 +607,11 @@ const VIEWS = {
     el.innerHTML = `
       <div class="grid-2">
         <div class="card"><h3>${t("settings_general")}</h3>
+          <label>${t("set_theme")}</label>
+          <div class="segmented" id="set-theme">
+            <button type="button" data-theme="light" onclick="applyTheme('light');syncThemeSetting()">${t("theme_light")}</button>
+            <button type="button" data-theme="dark" onclick="applyTheme('dark');syncThemeSetting()">${t("theme_dark")}</button>
+          </div>
           <label>${t("set_language")}</label>
           <select id="set-language"><option value="vi" ${s.language === "vi" ? "selected" : ""}>Tiếng Việt</option>
             <option value="en" ${s.language === "en" ? "selected" : ""}>English</option></select>
@@ -664,6 +674,7 @@ const VIEWS = {
           <button class="btn primary" style="margin-top:16px" onclick="changePassword()">${t("change_password")}</button>
         </div>
       </div>${auditHtml}`;
+    syncThemeSetting();
     api("/api/me").then(d => { const v = $("#app-version"); if (v) v.textContent = d.version || ""; }).catch(() => {});
   },
 };
