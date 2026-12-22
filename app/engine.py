@@ -405,7 +405,7 @@ def stop_sequence(customer_id, reason, new_status=None):
     )
 
 
-def record_customer_message(customer_id, body, external_id=None, when=None, historical=False):
+def record_customer_message(customer_id, body, external_id=None, when=None, historical=False, image_url=""):
     """Khách nhắn tin mới -> dừng chăm sóc ngay; nhận diện từ chối/đặt hàng.
     historical=True khi nhập lịch sử cũ lần đầu (kéo khách cũ): chỉ ghi mốc
     thời gian/cờ từ chối/đặt hàng, không sinh dòng lịch sử 'khách phản hồi'
@@ -416,8 +416,8 @@ def record_customer_message(customer_id, body, external_id=None, when=None, hist
         return
     try:
         db.execute(
-            "INSERT INTO messages(customer_id,sender,body,external_id,created_at) VALUES(?,?,?,?,?)",
-            (customer_id, "customer", body, external_id, db.iso(when)),
+            "INSERT INTO messages(customer_id,sender,body,external_id,created_at,image_url) VALUES(?,?,?,?,?,?)",
+            (customer_id, "customer", body, external_id, db.iso(when), image_url),
         )
     except Exception:
         return  # sự kiện trùng (external_id đã có) -> bỏ qua
@@ -469,14 +469,14 @@ def record_customer_message(customer_id, body, external_id=None, when=None, hist
         )
 
 
-def record_staff_message(customer_id, body, external_id=None, when=None, is_ours=False):
+def record_staff_message(customer_id, body, external_id=None, when=None, is_ours=False, image_url=""):
     """Nhân viên nhắn tin. Nếu là nhân viên tư vấn tiếp (không phải tin tự động
     của hệ thống) -> dừng chuỗi hiện tại và đặt lại mốc tư vấn mới."""
     when = when or db.now_utc()
     try:
         db.execute(
-            "INSERT INTO messages(customer_id,sender,body,external_id,created_at) VALUES(?,?,?,?,?)",
-            (customer_id, "system" if is_ours else "staff", body, external_id, db.iso(when)),
+            "INSERT INTO messages(customer_id,sender,body,external_id,created_at,image_url) VALUES(?,?,?,?,?,?)",
+            (customer_id, "system" if is_ours else "staff", body, external_id, db.iso(when), image_url),
         )
     except Exception:
         return
@@ -944,12 +944,23 @@ def sync_page(page):
             if not ext_id or ext_id in known:
                 continue
             body = msg.get("message") or msg.get("original_message") or ""
+            image_url = ""
+            for att in msg.get("attachments") or []:
+                if not isinstance(att, dict):
+                    continue
+                payload = att.get("payload") or {}
+                url = (payload.get("url") if isinstance(payload, dict) else "") or att.get("url") or ""
+                if url and (att.get("type") in ("image", "photo", None, "") or "image" in str(att.get("mime_type") or "")):
+                    image_url = str(url)
+                    break
+            if not body and image_url:
+                body = "[Hình ảnh]"
             inserted = msg.get("inserted_at") or msg.get("created_at")
             when = db.parse_iso(inserted) or now
             from_customer = bool(msg.get("from_customer")) or (
                 str((msg.get("from") or {}).get("id") or "") == psid and psid)
             if from_customer:
-                record_customer_message(existing["id"], body, ext_id, when)
+                record_customer_message(existing["id"], body, ext_id, when, image_url=image_url)
                 maybe_auto_reply(page, existing, body, when)
             else:
                 # Tin do chính hệ thống gửi sẽ vọng lại từ Pancake: nhận diện
@@ -957,7 +968,7 @@ def sync_page(page):
                 ours = db.query_one(
                     "SELECT id FROM messages WHERE customer_id=? AND sender='system' AND body=?",
                     (existing["id"], body))
-                record_staff_message(existing["id"], body, ext_id, when, is_ours=bool(ours))
+                record_staff_message(existing["id"], body, ext_id, when, is_ours=bool(ours), image_url=image_url)
     db.execute("UPDATE pages SET last_sync_at=?, status='connected', last_error='' WHERE id=?",
                (db.iso(now), page["id"]))
     return {"conversations": len(convs)}

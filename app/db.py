@@ -281,6 +281,9 @@ def init_db(seed=True):
                 conn().execute(ddl)
         if "gender" not in ccols:
             conn().execute("ALTER TABLE customers ADD COLUMN gender TEXT NOT NULL DEFAULT ''")
+        mcols = [r[1] for r in conn().execute("PRAGMA table_info(messages)").fetchall()]
+        if "image_url" not in mcols:
+            conn().execute("ALTER TABLE messages ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")
         tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)").fetchall()]
         if "image_data" not in tcols:
             conn().execute("ALTER TABLE templates ADD COLUMN image_data TEXT NOT NULL DEFAULT ''")
