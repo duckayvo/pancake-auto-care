@@ -1,11 +1,11 @@
 {
-  "version": "4.6.0",
+  "version": "4.7.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 4.6.0 Phase 8: AI Lab thử nghiệm trả lời",
+  "notes": "Bản 4.7.0 Phase 9: sao lưu dữ liệu một chạm",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "656cd3a27fe3b73475a1fc9becaf4a4d06d25b482904d8dab14429787a23657d"
+      "sha256": "ef3193df6d68bc7ef70fda62056eba15f0ef668fc9c21b487ae7fd56a562bfd6"
     },
     {
       "path": "app/__init__.py",
@@ -37,11 +37,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "b704d794de4efbe230e3979d110c36f1e67f6362eb9dd3ae8505d9c812a083a6"
+      "sha256": "4f2752f0982c70b442e898d082f2852faec157811d357ecffcb39cb66725ab6c"
     },
     {
       "path": "static/app.js",
-      "sha256": "a2cc4db3452ddbe77fe3fa99585a153c2548bb9f9497df019b6280a633f7f845"
+      "sha256": "5c606ff312b619e51ad348cb0cf2798f3439f5041aecb29fbe624ec6d5c916fe"
     },
     {
       "path": "static/i18n.js",

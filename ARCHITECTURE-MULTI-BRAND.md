@@ -94,3 +94,27 @@ Mỗi giai đoạn bàn giao: code, migration, kiểm thử tự động có bá
 - Kiến thức và catalog thật của từng thương hiệu (giá, chính sách) do anh cung cấp; AI không tự bịa.
 - Tạo đơn thật: cần Pancake POS hoặc hệ thống đơn hàng có API chính thức.
 - Khoá API AI ngoài (nếu dùng): nhập trong cấu hình bảo mật, không gửi qua chat.
+
+## 6. Kết quả triển khai Phase 2–9 trên desktop app (22/12/2026)
+- Phase 2 (4.0.0): Quản lý thương hiệu, gán Fanpage, cách ly kiến thức AI theo brand.
+- Phase 3 (4.1.0): Hồ sơ năng lực kết nối Pancake từng Page, chỉ đánh dấu khi kiểm chứng thật.
+- Phase 4 (4.2.0): Trung tâm sản phẩm theo thương hiệu, AI báo giá đúng catalog.
+- Phase 5 (4.3.0): Phân loại ý định, chế độ duyệt nháp trước khi gửi, chuyển người thật.
+- Phase 6 (4.4.0): Trợ lý chốt đơn, đơn nháp chờ nhân viên xác nhận, không bịa mã đơn.
+- Phase 7 (4.5.0): Giờ yên lặng, giới hạn gửi mỗi Page mỗi ngày.
+- Phase 8 (4.6.0): AI Lab thử nghiệm không gửi khách thật.
+- Phase 9 (4.7.0): Sao lưu dữ liệu một chạm, checklist production dưới đây.
+
+## 7. Production readiness checklist
+Đã sẵn sàng trên desktop: kết nối Pancake thật, đồng bộ toàn bộ tin nhắn kèm ảnh,
+thương hiệu + catalog + kiến thức cách ly, AI trả lời/duyệt nháp/chuyển người thật,
+đơn nháp, chăm sóc tự động có giờ yên lặng và giới hạn gửi, báo cáo, AI Lab,
+sao lưu, phân quyền nhân viên, cập nhật bắt buộc tự động, bản quyền Basic/Pro.
+
+Chưa kiểm chứng, cần làm trước khi bán rộng:
+1. Gửi tin thật thành công trên Page thật trong và ngoài cửa sổ 24 giờ.
+2. Webhook Pancake (cần VPS + HTTPS + Pancake Support).
+3. Bản server đa người dùng trên VPS + PostgreSQL + Redis.
+4. Kho kiến thức tài liệu PDF/Excel + RAG trích nguồn.
+5. Tạo đơn thật qua Pancake POS API.
+6. Ký số bộ cài Windows để hết cảnh báo SmartScreen.

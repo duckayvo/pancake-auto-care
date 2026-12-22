@@ -942,6 +942,10 @@ const VIEWS = {
             <div><label>Tối đa tin chăm sóc mỗi Page mỗi ngày (0 = không giới hạn)</label>
             <input id="set-daily-limit" type="number" min="0" value="${esc(s.daily_limit_per_page || "0")}"></div>
           </div>
+          <div class="action-row" style="margin:10px 0">
+            <a class="btn small" href="/api/backup/download">Tải bản sao lưu dữ liệu</a>
+          </div>
+          <p class="hint">Sao lưu chứa toàn bộ khách hàng, chiến dịch, thương hiệu, sản phẩm. Token Pancake vẫn mã hoá trong bản sao lưu. Hãy lưu file ở nơi an toàn.</p>
           <label>Kiến thức sản phẩm và chính sách (mỗi dòng một ý: tên sản phẩm, giá, công dụng, giao hàng, đổi trả)</label>
           <textarea id="set-auto-knowledge" style="min-height:140px"
             placeholder="Ví dụ:&#10;Kem Much Moore 250g giá 350.000đ, dưỡng ẩm sâu&#10;Giao hàng toàn quốc 2-4 ngày, freeship đơn từ 500.000đ&#10;Đổi trả trong 7 ngày nếu lỗi sản xuất">${esc(s.auto_reply_knowledge || "")}</textarea>

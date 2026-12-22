@@ -324,6 +324,27 @@ class Handler(BaseHTTPRequestHandler):
             return self.history_csv(qs)
         if method == "GET" and path == "/api/reports":
             return self.reports(qs)
+        if method == "GET" and path == "/api/backup/download":
+            if not has_perm(user, "settings.manage"):
+                return self.send_json({"error": "Chỉ quản trị viên mới sao lưu được dữ liệu."}, 403)
+            import sqlite3 as _sq, tempfile as _tf, os as _os
+            tmp = _tf.NamedTemporaryFile(delete=False, suffix=".db")
+            tmp.close()
+            src = _sq.connect(db.DB_PATH)
+            dst = _sq.connect(tmp.name)
+            src.backup(dst)
+            dst.close(); src.close()
+            data = open(tmp.name, "rb").read()
+            _os.unlink(tmp.name)
+            db.audit(user["id"], "backup_download", f"{len(data)} bytes")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Disposition",
+                             'attachment; filename="pancake-auto-care-backup.db"')
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if method == "GET" and path == "/api/settings":
             return self.get_settings()
         if method == "PUT" and path == "/api/settings":
