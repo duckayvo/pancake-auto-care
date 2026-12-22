@@ -67,6 +67,30 @@ function reasonText(code) {
 }
 
 /* ------------------------------------------------------------------ khởi động */
+function showUpdateBanner(r) {
+  let bar = $("#update-banner");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "update-banner";
+    bar.className = "alert update-banner";
+    const view = $("#view");
+    view.parentElement.insertBefore(bar, view);
+  }
+  bar.innerHTML = `<span>🎉 <b>Có bản cập nhật mới ${esc(r.latest_version)}</b>` +
+    (r.notes ? ` — ${esc(r.notes)}` : "") + `</span>
+    <button class="btn primary small" onclick="applyUpdateNow()">Cập nhật ngay</button>
+    <button class="btn small" onclick="this.parentElement.remove()">Để sau</button>`;
+}
+async function applyUpdateNow() {
+  try {
+    toast("Đang cập nhật, anh chờ một chút…");
+    const r = await api("/api/update/apply", { method: "POST", body: {} });
+    toast("Đã cập nhật lên " + (r.version || "bản mới") +
+          ". Anh tắt hẳn app ở khay hệ thống rồi mở lại nhé.");
+    const bar = $("#update-banner");
+    if (bar) bar.remove();
+  } catch (e) { toast(e.message); }
+}
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   localStorage.setItem("pac_theme", theme);
@@ -164,14 +188,12 @@ async function enterApp() {
   $("#engine-run-btn").classList.toggle("hidden", !can("engine.run"));
   renderNav();
   loadNotifications();
-  if (can("settings.manage") && !window._updateChecked) {
-    window._updateChecked = true;
-    api("/api/update/check").then(r => {
-      if (r.update_available) {
-        toast("Có bản cập nhật mới " + r.latest_version +
-              " — vào Cài đặt → Cập nhật phần mềm để cập nhật.");
-      }
+  if (can("settings.manage") && !window._updateTimer) {
+    const checkNewVersion = () => api("/api/update/check").then(r => {
+      if (r.update_available) showUpdateBanner(r);
     }).catch(() => {});
+    checkNewVersion();
+    window._updateTimer = setInterval(checkNewVersion, 15 * 60 * 1000);
   }
   if (!window._notifTimer) window._notifTimer = setInterval(loadNotifications, 60000);
   if (!window._liveTimer) window._liveTimer = setInterval(() => {

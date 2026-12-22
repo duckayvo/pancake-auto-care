@@ -45,7 +45,13 @@ def is_newer(remote, local):
 
 
 def _fetch(url, timeout=30):
-    req = urllib.request.Request(url, headers={"User-Agent": "pancake-auto-care-updater"})
+    # Chống bộ nhớ đệm CDN của GitHub (raw.githubusercontent.com cache ~5 phút,
+    # từng khiến app báo "đang ở bản mới nhất" dù đã có bản mới)
+    sep = "&" if "?" in url else "?"
+    url = f"{url}{sep}_t={int(datetime.now().timestamp())}"
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "pancake-auto-care-updater",
+        "Cache-Control": "no-cache", "Pragma": "no-cache"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read()
 

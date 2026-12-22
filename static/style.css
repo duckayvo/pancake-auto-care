@@ -244,3 +244,4 @@ html[data-theme="dark"] .nav-item.active{background:rgba(31,126,166,.45)}
 .b-sent,.msg.system{background:var(--accent-soft);color:var(--accent-dark)}
 html[data-theme="dark"] .b-sent,html[data-theme="dark"] .msg.system{color:#9fd4ec}
 .theme-btn{font-size:17px;line-height:1}
+.update-banner{border-color:var(--accent);background:var(--accent-soft);font-size:15px}

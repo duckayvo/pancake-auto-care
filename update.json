@@ -1,11 +1,11 @@
 {
-  "version": "2.7.0",
+  "version": "2.7.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 2.7.0: giao diện sáng cam nhạt/trắng và tối xanh đen/đen, nền slime trong",
+  "notes": "Bản 2.7.1: giao diện sáng/tối slime, sửa lỗi báo sai bản mới nhất, banner thông báo cập nhật",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "362148d7721ad4a1bb64981ff8d604ef7f4d22267ea8845042f54f90940f24fd"
+      "sha256": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae"
     },
     {
       "path": "app/__init__.py",
@@ -29,7 +29,7 @@
     },
     {
       "path": "app/updater.py",
-      "sha256": "e2a15ade56f76e5b289a106a0df312db968fdb81d3a8bb141f56fced9dfe056f"
+      "sha256": "36723a2d52fea0257d22a819ef8e0116cb206f32a93ba9766604b33169d08014"
     },
     {
       "path": "server.py",
@@ -37,7 +37,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "129f406a0f9928f50c2fa80288a18c8682e33d0a32056289c0d391aeef03c37e"
+      "sha256": "5a68be30ecdab686163a5760c043928943423b59ecc23000446b17cfab9235f9"
     },
     {
       "path": "static/i18n.js",
@@ -49,7 +49,7 @@
     },
     {
       "path": "static/style.css",
-      "sha256": "80253d4447f8c9d7fab4ff928b0216f9e19ff17e9d11a6d8cfec71d2ff621666"
+      "sha256": "45e524ea4b810d454bcb009604016c5c3854a169c66a7ff80c7f574d77cbe2aa"
     }
   ]
 }
