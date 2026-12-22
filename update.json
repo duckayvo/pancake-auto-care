@@ -1,11 +1,11 @@
 {
-  "version": "4.3.0",
+  "version": "4.4.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 4.3.0 Phase 5: AI phân loại ý định, duyệt nháp trước khi gửi",
+  "notes": "Bản 4.4.0 Phase 6: trợ lý chốt đơn, đơn nháp chờ xác nhận",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "1e5302003691b6fdc7bddc0736eef7ce3adc870e97afdfcfb497dde2a78ed545"
+      "sha256": "d4e4d4e812e1dafc4e760f5ee12c48ef76f8af41d27cbf3bf2ff065505b9cfe6"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "8103d3aab2b0e1e77effeb6688a87b847ed0b431be3da26548b038ea5de113b5"
+      "sha256": "a1bbfa87f8f50da7f3020e10470c48945116878a98a33106f8f3c5544f66005e"
     },
     {
       "path": "app/engine.py",
-      "sha256": "adbc3a77f33fe4315ef15e270f87640d67879373f8f11d21564d6bcb8a3acaba"
+      "sha256": "6e82595664a831d9360a4efe2cf7b90ac9877042a2f3f9dbab52829cb5351b3b"
     },
     {
       "path": "app/license.py",
@@ -37,15 +37,15 @@
     },
     {
       "path": "server.py",
-      "sha256": "94e6e3eec464d1727e612307ab4c388196985ba6b92c53f7805f7ee84957c7e6"
+      "sha256": "4438d71357a61e60e796ca78de3215e4cee8f32e87bedc721be83bea77efca49"
     },
     {
       "path": "static/app.js",
-      "sha256": "72116723cbbb56f1055cf4d21ab8a558a1a0f41602809da823d486f5cc4c8a9b"
+      "sha256": "fdf6109fa465c2cda666b88c89435ff0811db40e3141d96cf1d09ccc4ce18440"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "0ab17af6be3f4dfb5e2d23ba83584bc5a860fd4bf5a901de481d4f9bd5c8c0de"
+      "sha256": "0c67486eb32a1beeb7e83657b037ee9b7b1f869eb94e669673d5e8cc7c1ca299"
     },
     {
       "path": "static/index.html",

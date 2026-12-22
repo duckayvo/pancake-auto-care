@@ -1194,6 +1194,28 @@ def maybe_auto_reply(page, customer, body, when):
             (customer["id"], "Khách cần nhân viên hỗ trợ trực tiếp: " + (body or "")[:200],
              db.iso(now), db.iso(now)))
         return
+    # Ý định mua: tạo đơn nháp từ catalog + thông tin khách đã có
+    if intent == "purchase":
+        brand_id = page.get("brand_id") if page else None
+        products = db.query(
+            "SELECT * FROM products WHERE active=1 AND (brand_id IS NULL OR brand_id=?)",
+            (brand_id,)) if brand_id else db.query(
+            "SELECT * FROM products WHERE active=1 AND brand_id IS NULL")
+        matched = [pr for pr in products
+                   if any(w in q for w in pr["name"].lower().split() if len(w) > 2)]
+        pr = matched[0] if matched else (products[0] if len(products) == 1 else None)
+        if pr:
+            price = pr["price_promo"] or pr["price_retail"]
+            exists = db.query_one(
+                "SELECT id FROM order_drafts WHERE customer_id=? AND product_name=? "
+                "AND status='pending'", (customer["id"], pr["name"]))
+            if not exists:
+                db.execute(
+                    "INSERT INTO order_drafts(customer_id,product_name,quantity,unit_price,"
+                    "total,phone,address,note,status,created_at) VALUES(?,?,1,?,?,?,?,?,'pending',?)",
+                    (customer["id"], pr["name"], price, price,
+                     customer.get("phone") or "", customer.get("address") or "",
+                     (body or "")[:300], db.iso(now)))
     content = personalize_message(generate_auto_reply(customer, body, page), customer, 0)
     # Chế độ duyệt trước khi gửi: lưu nháp chờ nhân viên phê duyệt
     if db.get_setting("auto_reply_mode", "auto") == "review" or customer.get("ai_mode") == "review":

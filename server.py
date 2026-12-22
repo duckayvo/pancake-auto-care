@@ -259,6 +259,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     pass
             return self.send_json({"tags": sorted(tags)})
+        if path == "/api/order-drafts" or re.match(r"^/api/order-drafts/\d+/(confirm|cancel)$", path):
+            return self.order_draft_routes(method, path, body, user)
         if path == "/api/ai-drafts" or re.match(r"^/api/ai-drafts/\d+/(approve|reject)$", path):
             return self.ai_draft_routes(method, path, body, user)
         if path == "/api/products" or re.match(r"^/api/products/\d+$", path):
@@ -799,6 +801,20 @@ class Handler(BaseHTTPRequestHandler):
             db.query_one("SELECT * FROM customers WHERE id=?", (cid,)))})
 
     # ---- CRUD chiến dịch / mẫu tin / Page
+    def order_draft_routes(self, method, path, body, user):
+        if method == "GET":
+            rows = db.query(
+                "SELECT o.*, c.name AS customer_name FROM order_drafts o "
+                "JOIN customers c ON c.id=o.customer_id ORDER BY o.id DESC LIMIT 200")
+            return self.send_json({"order_drafts": rows})
+        m = re.match(r"^/api/order-drafts/(\d+)/(confirm|cancel)$", path)
+        if m and method == "POST":
+            status = "confirmed" if m.group(2) == "confirm" else "cancelled"
+            db.execute("UPDATE order_drafts SET status=? WHERE id=? AND status='pending'",
+                       (status, int(m.group(1))))
+            return self.send_json({"ok": True, "status": status})
+        return self.send_json({"error": "Không hỗ trợ thao tác này."}, 405)
+
     def ai_draft_routes(self, method, path, body, user):
         if method == "GET":
             rows = db.query(

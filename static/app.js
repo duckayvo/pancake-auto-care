@@ -6,7 +6,7 @@ let CACHE = { pages: [], campaigns: [], templates: [] };
 
 const NAV = [
   ["dashboard", "▦"], ["customers", "👥"], ["customer_detail", "🧾"], ["automation", "⚙"], ["campaigns", "🎯"],
-  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
+  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["orders", "🧾"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
   ["pancake", "🔗"], ["users", "👤"], ["settings", "🛠"],
 ];
 const VIEW_PERM = {
@@ -575,6 +575,25 @@ const VIEWS = {
         <td>${money(p.price_promo)}</td><td>${money(p.price_wholesale)}</td>
         <td><button class="btn small danger" onclick="deleteProduct(${p.id})">Xóa</button></td></tr>`).join("")
         || '<tr><td colspan="6" class="empty">Chưa có sản phẩm nào.</td></tr>'}
+      </tbody></table></div></div>`;
+  },
+
+  async orders(el) {
+    const d = await api("/api/order-drafts");
+    const money = v => v ? Number(v).toLocaleString("vi-VN") + "đ" : "—";
+    const badge = s => s === "pending" ? '<span class="badge b-pending">Chờ xác nhận</span>'
+      : s === "confirmed" ? '<span class="badge b-success">Đã xác nhận</span>'
+      : '<span class="badge b-cancelled">Đã hủy</span>';
+    el.innerHTML = `<div class="card"><h3>Đơn nháp từ khách có ý định mua (${d.order_drafts.length})</h3>
+      <p class="hint">AI tự tạo đơn nháp khi khách nhắn đặt hàng, kèm sản phẩm, giá catalog, số điện thoại và địa chỉ đã có. Nhân viên kiểm tra rồi xác nhận để lên đơn trên Pancake POS hoặc hệ thống bán hàng. App không tự tạo đơn thật khi chưa kết nối hệ thống đơn hàng.</p>
+      <div class="table-wrap"><table><thead><tr><th>Khách hàng</th><th>Sản phẩm</th><th>Tổng tiền</th>
+      <th>Số điện thoại</th><th>Địa chỉ</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+      ${d.order_drafts.map(o => `<tr><td><b>${esc(o.customer_name)}</b><br><span class="muted">${esc(o.note || "")}</span></td>
+        <td>${esc(o.product_name)} x${o.quantity}</td><td>${money(o.total)}</td>
+        <td>${esc(o.phone || "—")}</td><td>${esc(o.address || "—")}</td><td>${badge(o.status)}</td>
+        <td>${o.status === "pending" ? `<button class="btn small primary" onclick="orderDraftAction(${o.id},'confirm')">Xác nhận</button>
+        <button class="btn small danger" onclick="orderDraftAction(${o.id},'cancel')">Hủy</button>` : ""}</td></tr>`).join("")
+        || '<tr><td colspan="7" class="empty">Chưa có đơn nháp nào.</td></tr>'}
       </tbody></table></div></div>`;
   },
 
@@ -1554,5 +1573,10 @@ async function approveDraft(id) {
 }
 async function rejectDraft(id) {
   try { await api("/api/ai-drafts/" + id + "/reject", { method: "POST", body: {} }); loadAiDrafts(); }
+  catch (e) { toast(e.message); }
+}
+
+async function orderDraftAction(id, action) {
+  try { await api("/api/order-drafts/" + id + "/" + action, { method: "POST", body: {} }); go("orders"); }
   catch (e) { toast(e.message); }
 }
