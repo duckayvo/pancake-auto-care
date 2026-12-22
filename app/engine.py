@@ -927,6 +927,11 @@ def sync_page(page):
                        (*updates.values(), existing["id"]))
         # Đồng bộ tăng dần: hội thoại không thay đổi -> bỏ qua, không gọi API tin nhắn
         conv_hash = hashlib.sha256(json.dumps(conv, sort_keys=True, default=str).encode()).hexdigest()[:32]
+        # Nạp lại ảnh + làm sạch HTML cho tin cũ một lần (3.9.1)
+        if db.get_setting("resync_images_391", "0") != "1":
+            db.set_setting("resync_images_391", "1")
+            db.execute("UPDATE customers SET conv_hash=''")
+            existing["conv_hash"] = ""
         if existing.get("conv_hash") == conv_hash:
             continue
         db.execute("UPDATE customers SET conv_hash=? WHERE id=?", (conv_hash, existing["id"]))
@@ -941,9 +946,14 @@ def sync_page(page):
             (existing["id"],))}
         for msg in msgs:
             ext_id = str(msg.get("id") or "")
-            if not ext_id or ext_id in known:
+            if not ext_id:
                 continue
             body = msg.get("message") or msg.get("original_message") or ""
+            # Pancake trả nội dung dạng HTML (<div>...</div>): bỏ thẻ, giữ chữ
+            if "<" in body and ">" in body:
+                import html as _html
+                body = _html.unescape(re.sub(r"<[^>]+>", " ", body))
+                body = re.sub(r"\s+", " ", body).strip()
             image_url = ""
             for att in msg.get("attachments") or []:
                 if not isinstance(att, dict):
@@ -955,6 +965,17 @@ def sync_page(page):
                     break
             if not body and image_url:
                 body = "[Hình ảnh]"
+            if ext_id in known:
+                # Tin đã có: bổ sung ảnh + làm sạch HTML nếu còn thiếu
+                if image_url:
+                    db.execute(
+                        "UPDATE messages SET image_url=? WHERE external_id=? AND (image_url='' OR image_url IS NULL)",
+                        (image_url, ext_id))
+                if body:
+                    db.execute(
+                        "UPDATE messages SET body=? WHERE external_id=? AND body LIKE '<%'",
+                        (body, ext_id))
+                continue
             inserted = msg.get("inserted_at") or msg.get("created_at")
             when = db.parse_iso(inserted) or now
             from_customer = bool(msg.get("from_customer")) or (

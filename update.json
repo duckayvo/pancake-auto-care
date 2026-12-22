@@ -1,11 +1,11 @@
 {
-  "version": "3.9.0",
+  "version": "3.9.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.9.0: hiện hình ảnh trong đoạn chat với khách",
+  "notes": "Bản 3.9.1: làm sạch HTML tin nhắn và nạp lại ảnh đoạn chat",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "5c0f9e710d6f59bb59980444f3dc58886fc564a0a2d8a1d534d3296be2c67da8"
+      "sha256": "b43b810226c9625fdb0d7aad91c019a8423b40c4a3d7a80562c3725ee7df7919"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "248735b38ce70feb24a79e6093ae1d4e9d41ab73ae9b993711a0c30b597684d1"
+      "sha256": "97fd99b2fa95f4726665355202c2df957c47ee1c7b7224d7ae278c3b6c9a7a12"
     },
     {
       "path": "app/license.py",
