@@ -6,7 +6,7 @@ let CACHE = { pages: [], campaigns: [], templates: [] };
 
 const NAV = [
   ["dashboard", "▦"], ["customers", "👥"], ["customer_detail", "🧾"], ["automation", "⚙"], ["campaigns", "🎯"],
-  ["templates", "✉"], ["brands", "🏷"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
+  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
   ["pancake", "🔗"], ["users", "👤"], ["settings", "🛠"],
 ];
 const VIEW_PERM = {
@@ -14,7 +14,7 @@ const VIEW_PERM = {
   automation: "automation.view", campaigns: "campaigns.view",
   templates: "templates.view", schedule: "schedule.view",
   history: "history.view", reports: "reports.view",
-  brands: "pancake.view", pancake: "pancake.view", users: "users.manage", settings: "settings.view",
+  brands: "pancake.view", products: "pancake.view", pancake: "pancake.view", users: "users.manage", settings: "settings.view",
 };
 function can(perm) {
   return !!(ME && ME.permissions && ME.permissions.includes(perm));
@@ -544,6 +544,38 @@ const VIEWS = {
             ${d.brands.map(b => `<option value="${b.id}" ${p.brand_id === b.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}
           </select></div>`).join("") || '<p class="muted">Chưa có Fanpage nào.</p>'}
       </div>`;
+  },
+
+  async products(el) {
+    const d = await api("/api/products");
+    const b = await api("/api/brands");
+    const money = v => v ? Number(v).toLocaleString("vi-VN") + "đ" : "—";
+    el.innerHTML = `
+      <div class="card"><h3>Thêm sản phẩm</h3>
+        <div class="form-grid">
+          <div><label>Tên sản phẩm</label><input id="prod-name"></div>
+          <div><label>Thương hiệu</label><select id="prod-brand">
+            <option value="">Chung mọi thương hiệu</option>
+            ${b.brands.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}
+          </select></div>
+          <div><label>Giá bán lẻ (đ)</label><input id="prod-retail" type="number" min="0"></div>
+          <div><label>Giá khuyến mãi (đ, để trống nếu không)</label><input id="prod-promo" type="number" min="0"></div>
+          <div><label>Giá bán sỉ (đ)</label><input id="prod-wholesale" type="number" min="0"></div>
+          <div><label>Mã SKU</label><input id="prod-sku"></div>
+        </div>
+        <label>Mô tả và cách dùng</label><textarea id="prod-desc" style="min-height:80px"></textarea>
+        <button class="btn primary" style="margin-top:12px" onclick="createProduct()">Thêm sản phẩm</button>
+        <p class="hint">AI chỉ báo giá đúng trong catalog này, không tự bịa giá. Sản phẩm gắn thương hiệu nào chỉ hiện cho Page của thương hiệu đó.</p>
+      </div>
+      <div class="card"><h3>Danh sách sản phẩm (${d.products.length})</h3>
+      <div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Thương hiệu</th>
+      <th>Giá lẻ</th><th>Giá KM</th><th>Giá sỉ</th><th></th></tr></thead><tbody>
+      ${d.products.map(p => `<tr><td><b>${esc(p.name)}</b>${p.sku ? `<br><span class="muted">${esc(p.sku)}</span>` : ""}</td>
+        <td>${esc(p.brand_name || "Chung")}</td><td>${money(p.price_retail)}</td>
+        <td>${money(p.price_promo)}</td><td>${money(p.price_wholesale)}</td>
+        <td><button class="btn small danger" onclick="deleteProduct(${p.id})">Xóa</button></td></tr>`).join("")
+        || '<tr><td colspan="6" class="empty">Chưa có sản phẩm nào.</td></tr>'}
+      </tbody></table></div></div>`;
   },
 
   async automation(el) {
@@ -1467,4 +1499,23 @@ async function assignBrand(pageId, brandId) {
       brand_id: brandId ? Number(brandId) : null } });
     toast(t("saved")); go("brands");
   } catch (e) { toast(e.message); }
+}
+
+async function createProduct() {
+  try {
+    await api("/api/products", { method: "POST", body: {
+      name: $("#prod-name").value.trim(),
+      brand_id: $("#prod-brand").value ? Number($("#prod-brand").value) : null,
+      price_retail: Number($("#prod-retail").value || 0),
+      price_promo: Number($("#prod-promo").value || 0),
+      price_wholesale: Number($("#prod-wholesale").value || 0),
+      sku: $("#prod-sku").value.trim(),
+      description: $("#prod-desc").value } });
+    toast(t("saved")); go("products");
+  } catch (e) { toast(e.message); }
+}
+async function deleteProduct(id) {
+  if (!confirm("Xóa sản phẩm này khỏi catalog?")) return;
+  try { await api("/api/products/" + id, { method: "DELETE" }); go("products"); }
+  catch (e) { toast(e.message); }
 }

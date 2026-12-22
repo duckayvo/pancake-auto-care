@@ -69,6 +69,8 @@ def required_permission(method, path):
         return "campaigns.view" if method == "GET" else "campaigns.manage"
     if path.startswith("/api/templates"):
         return "templates.view" if method == "GET" else "templates.manage"
+    if path.startswith("/api/products"):
+        return "pancake.view" if method == "GET" else "pancake.manage"
     if path.startswith("/api/brands"):
         return "pancake.view" if method == "GET" else "pancake.manage"
     if path.startswith("/api/pages"):
@@ -257,6 +259,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     pass
             return self.send_json({"tags": sorted(tags)})
+        if path == "/api/products" or re.match(r"^/api/products/\d+$", path):
+            return self.product_routes(method, path, body, user)
         if path == "/api/brands" or re.match(r"^/api/brands/\d+$", path):
             return self.brand_routes(method, path, body, user)
         m = re.match(r"^/api/(campaigns|templates|pages)(?:/(\d+))?(?:/([a-z-]+))?$", path)
@@ -793,6 +797,46 @@ class Handler(BaseHTTPRequestHandler):
             db.query_one("SELECT * FROM customers WHERE id=?", (cid,)))})
 
     # ---- CRUD chiến dịch / mẫu tin / Page
+    def product_routes(self, method, path, body, user):
+        now = db.iso(db.now_utc())
+        m = re.match(r"^/api/products/(\d+)$", path)
+        if method == "GET":
+            rows = db.query(
+                "SELECT p.*, b.name AS brand_name FROM products p "
+                "LEFT JOIN brands b ON b.id=p.brand_id ORDER BY p.id")
+            return self.send_json({"products": rows})
+        if method == "POST" and not m:
+            if not (body.get("name") or "").strip():
+                return self.send_json({"error": "Hãy nhập tên sản phẩm."}, 400)
+            rid = db.execute(
+                "INSERT INTO products(brand_id,name,sku,description,usage,price_retail,"
+                "price_wholesale,price_promo,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (body.get("brand_id") or None, body["name"].strip(), body.get("sku", ""),
+                 body.get("description", ""), body.get("usage", ""),
+                 int(body.get("price_retail") or 0), int(body.get("price_wholesale") or 0),
+                 int(body.get("price_promo") or 0), 1 if body.get("active", True) else 0, now))
+            return self.send_json({"ok": True, "id": rid})
+        if m and method == "PUT":
+            rid = int(m.group(1))
+            row = db.query_one("SELECT * FROM products WHERE id=?", (rid,))
+            if not row:
+                return self.send_json({"error": "Không tìm thấy sản phẩm."}, 404)
+            db.execute(
+                "UPDATE products SET brand_id=?,name=?,sku=?,description=?,usage=?,"
+                "price_retail=?,price_wholesale=?,price_promo=?,active=? WHERE id=?",
+                (body.get("brand_id", row["brand_id"]) or None,
+                 body.get("name", row["name"]), body.get("sku", row["sku"]),
+                 body.get("description", row["description"]), body.get("usage", row["usage"]),
+                 int(body.get("price_retail", row["price_retail"]) or 0),
+                 int(body.get("price_wholesale", row["price_wholesale"]) or 0),
+                 int(body.get("price_promo", row["price_promo"]) or 0),
+                 1 if body.get("active", row["active"]) else 0, rid))
+            return self.send_json({"ok": True})
+        if m and method == "DELETE":
+            db.execute("DELETE FROM products WHERE id=?", (int(m.group(1)),))
+            return self.send_json({"ok": True})
+        return self.send_json({"error": "Không hỗ trợ thao tác này."}, 405)
+
     def brand_routes(self, method, path, body, user):
         now = db.iso(db.now_utc())
         m = re.match(r"^/api/brands/(\d+)$", path)

@@ -1103,6 +1103,23 @@ def generate_auto_reply(customer, question, page=None):
         if best and best_score >= 2:
             return greet + best + f" {pron.capitalize()} cần em tư vấn thêm phần nào không ạ?"
     if any(k in q for k in ["giá", "bao nhiêu", "tiền"]):
+        brand_id = page.get("brand_id") if page else None
+        products = db.query(
+            "SELECT * FROM products WHERE active=1 AND (brand_id IS NULL OR brand_id=?)",
+            (brand_id,)) if brand_id else db.query(
+            "SELECT * FROM products WHERE active=1 AND brand_id IS NULL")
+        matched = [pr for pr in products
+                   if any(w in q for w in pr["name"].lower().split() if len(w) > 2)]
+        chosen = matched or products
+        if chosen:
+            lines = []
+            for pr in chosen[:5]:
+                price = pr["price_promo"] or pr["price_retail"]
+                if price:
+                    lines.append(f"{pr['name']}: {price:,}đ".replace(",", "."))
+            if lines:
+                return greet + "Em gửi anh/chị bảng giá ạ: " + "; ".join(lines) + \
+                    f". {pron.capitalize()} muốn em tư vấn thêm sản phẩm nào không ạ?"
         return greet + f"{pron.capitalize()} cho em xin tên sản phẩm {pron} đang quan tâm, em báo giá chính xác và ưu đãi hiện tại cho {pron} ngay ạ."
     if any(k in q for k in ["ship", "giao", "vận chuyển", "bao lâu"]):
         return greet + f"Bên em giao hàng toàn quốc ạ. {pron.capitalize()} cho em xin địa chỉ nhận hàng, em kiểm tra thời gian và phí giao cụ thể cho {pron} nhé."

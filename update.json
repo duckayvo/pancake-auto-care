@@ -1,11 +1,11 @@
 {
-  "version": "4.1.0",
+  "version": "4.2.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 4.1.0 Phase 3: hồ sơ năng lực kết nối Pancake từng Page",
+  "notes": "Bản 4.2.0 Phase 4: trung tâm sản phẩm theo thương hiệu",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "3b10b6ad566eadbcacadb33c591f1ec629593d6adf47442e56e0f61996829ef7"
+      "sha256": "8fb33dadbe981cf5847df269c10c2a3fe107f2b269d5ccb6db37d1f61ffc3bba"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "fc877d24acd77f32cc6afa2a5656bab9c484c07969540faccb52983267652afb"
+      "sha256": "838237631a9eb30445e755f48062f674d5748e97dce6c46939bbce4d3f16dfde"
     },
     {
       "path": "app/engine.py",
-      "sha256": "fac2a839a7b89ee7d4e3decef2c1b6f79ba39cd9b6d9a5844071449253221054"
+      "sha256": "9cad4ad88b50b0246ec732b90ef366769994d4e8994af1a2dd03b3315b1c14cf"
     },
     {
       "path": "app/license.py",
@@ -37,15 +37,15 @@
     },
     {
       "path": "server.py",
-      "sha256": "bd30823613dc54cd649b674fc7c1127320c9acd4acf1bb992d17f4d011d00cba"
+      "sha256": "a611f684aa2f08996edd1185db23754cb01cc11643b4844d1710560340f7c0dc"
     },
     {
       "path": "static/app.js",
-      "sha256": "2f20ecfcc3caf47562cdbb3514d9594f0562e5078a771145e64e1962d2a1a3f0"
+      "sha256": "e2419884d1edc0811ad6a6cff02acecc79fccc27ca6d3b8d23cbac3bb2ee9e21"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "d00124b7b92a586bc38935d682f0f976eb143cf3a7b040190056b0559f4b71c6"
+      "sha256": "0ab17af6be3f4dfb5e2d23ba83584bc5a860fd4bf5a901de481d4f9bd5c8c0de"
     },
     {
       "path": "static/index.html",
