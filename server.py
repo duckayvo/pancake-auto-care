@@ -84,7 +84,7 @@ def required_permission(method, path):
     if path == "/api/settings":
         return "settings.view" if method == "GET" else "settings.manage"
     if path.startswith("/api/update"):
-        return "settings.manage"
+        return None  # mọi tài khoản đều cập nhật được, không cần quyền quản trị
     if path == "/api/engine/run":
         return "engine.run"
     if path.startswith("/api/users") or path == "/api/audit":

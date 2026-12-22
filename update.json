@@ -1,11 +1,11 @@
 {
-  "version": "3.1.2",
+  "version": "3.2.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.1.2: ẩn địa chỉ cập nhật với người dùng thường, gọn phần cài đặt AI",
+  "notes": "Bản 3.2.0: tự động cập nhật bắt buộc cho mọi tài khoản, hết dùng thử về gói Cơ bản",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "905360921e63f419d6a111dd3216bf28402f367ab9aa69444d80e97419600d80"
+      "sha256": "33bdaf9e2d6bcbde2e4e613e865e403f8fe21fc621078d34c30b0bdc7f68d903"
     },
     {
       "path": "app/__init__.py",
@@ -37,11 +37,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "eb27f88d6b672ff2f4128476a3df488b468e3384928c798ba6dd190110c54ae7"
+      "sha256": "9e148d8424c23aa02ee383f9d3b647b68e5841c6388097b628481c206e4f3b2a"
     },
     {
       "path": "static/app.js",
-      "sha256": "b2689dab48aa2eea6bef23de72ef91ba3e21ec887473094efc02485d5a2c2038"
+      "sha256": "064cb06be6c58989ce875a9b504dcc34c19e78baf9d513c0b81525f93a22f2fd"
     },
     {
       "path": "static/i18n.js",

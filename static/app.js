@@ -67,6 +67,33 @@ function reasonText(code) {
 }
 
 /* ------------------------------------------------------------------ khởi động */
+async function mandatoryAutoUpdate(r) {
+  // Cập nhật bắt buộc: khóa giao diện, tự tải bản mới, không dùng bản cũ.
+  if (window._updating) return;
+  window._updating = true;
+  let ov = document.createElement("div");
+  ov.id = "update-overlay";
+  ov.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;align-items:center;" +
+    "justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)";
+  ov.innerHTML = `<div style="background:var(--surface);color:var(--text);border-radius:20px;
+    padding:32px;max-width:440px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)">
+    <div style="font-size:40px">⬆️</div>
+    <h2 style="margin:10px 0">Đang cập nhật phiên bản mới ${esc(r.latest_version)}</h2>
+    <p id="update-overlay-status">App tự động cập nhật để bạn luôn dùng bản mới nhất. Vui lòng chờ…</p>
+    </div>`;
+  document.body.appendChild(ov);
+  const st = () => document.querySelector("#update-overlay-status");
+  try {
+    const res = await api("/api/update/apply", { method: "POST", body: {} });
+    st().innerHTML = "Đã cập nhật xong lên <b>" + esc(res.to_version || r.latest_version) +
+      "</b>.<br>Hãy tắt hẳn app ở khay hệ thống (chuột phải biểu tượng app → Thoát hẳn) " +
+      "rồi mở lại để dùng bản mới. Dữ liệu và tài khoản giữ nguyên.";
+  } catch (e) {
+    st().innerHTML = "Cập nhật chưa thành công: " + esc(e.message) +
+      '<br><br><button class="btn primary" onclick="location.reload()">Thử lại</button>';
+    window._updating = false;
+  }
+}
 function showUpdateBanner(r) {
   let bar = $("#update-banner");
   if (!bar) {
@@ -167,11 +194,12 @@ async function boot() {
     }
     const lic = await api("/api/license").catch(() => null);
     if (lic && lic.state === "expired") {
+      // Hết dùng thử 5 ngày: chuyển về gói Cơ bản, KHÔNG khóa đăng nhập.
       $("#login-screen").classList.remove("hidden");
       $("#license-box").classList.remove("hidden");
-      $("#login-form").classList.add("hidden");
       $("#license-status").textContent =
-        "Bản dùng thử đã hết hạn. Nhập mã kích hoạt để tiếp tục sử dụng.";
+        "Thời hạn gói Nâng cao đã hết, app đã chuyển về gói Cơ bản. " +
+        "Bạn vẫn đăng nhập dùng tiếp được; nhập mã kích hoạt để mở lại gói Nâng cao:";
     } else if (lic && lic.state === "trial") {
       $("#license-box").classList.remove("hidden");
       $("#license-status").textContent =
@@ -232,9 +260,9 @@ async function enterApp() {
   $("#engine-run-btn").classList.toggle("hidden", !can("engine.run"));
   renderNav();
   loadNotifications();
-  if (can("settings.manage") && !window._updateTimer) {
+  if (!window._updateTimer) {
     const checkNewVersion = () => api("/api/update/check").then(r => {
-      if (r.update_available) showUpdateBanner(r);
+      if (r.update_available) mandatoryAutoUpdate(r);
     }).catch(() => {});
     checkNewVersion();
     window._updateTimer = setInterval(checkNewVersion, 15 * 60 * 1000);
