@@ -1,11 +1,11 @@
 {
-  "version": "2.7.1",
+  "version": "2.7.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 2.7.1: giao diện sáng/tối slime, sửa lỗi báo sai bản mới nhất, banner thông báo cập nhật",
+  "notes": "Bản 2.7.2: giao diện sáng/tối slime, sửa lỗi báo sai bản mới nhất, banner thông báo cập nhật",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "9927e4392d0216300aa135317885771db7cb72706f05e6a3c1e9ff63194b8cae"
+      "sha256": "e6a1eb883b99b3cc3741f764ebdc3b434bb8f52f84e43bb1c6cab7fac66cdbc1"
     },
     {
       "path": "app/__init__.py",
@@ -29,7 +29,7 @@
     },
     {
       "path": "app/updater.py",
-      "sha256": "36723a2d52fea0257d22a819ef8e0116cb206f32a93ba9766604b33169d08014"
+      "sha256": "fa9f558d0a6c7695ed21014a70d47f15c37b2efd1a8922199db0a7028cf48d9d"
     },
     {
       "path": "server.py",
