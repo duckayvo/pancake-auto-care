@@ -1,11 +1,11 @@
 {
-  "version": "3.0.0",
+  "version": "3.1.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.0.0: đăng ký tài khoản riêng lần đầu bằng email/số điện thoại, bỏ tài khoản admin mặc định",
+  "notes": "Bản 3.1.0: phân tầng gói Cơ bản/Nâng cao, tính năng trả phí mở bằng mã kích hoạt",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "2985be8b28d3ade858e8d8fb4bc22f565b1bf6020dff982dce141f7721b9999c"
+      "sha256": "b2f44d3b6e29f8b1b73ea4735f006affc4d198e1fd9c7d50e736159b1ef636c6"
     },
     {
       "path": "app/__init__.py",
@@ -17,11 +17,11 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "0faf7536df6bfd6492302609d3029a21260181cfaa8c28edc4385c934049f4cd"
+      "sha256": "f83614dd3d084d03d1b0a97ecbc716c014ee762eab1fee77cd71c7a7b6a51486"
     },
     {
       "path": "app/license.py",
-      "sha256": "99c443a3c7a363bc74fdeeef72f6bb6a3a5f505b7c49101de9d25fdc86831fe9"
+      "sha256": "5e0cbb521ff5dae9e0d047bcbc38241674e27cc830eaed1c29244175f8af7d64"
     },
     {
       "path": "app/pancake.py",
@@ -37,7 +37,7 @@
     },
     {
       "path": "server.py",
-      "sha256": "f570bc6d5258952efaa0dab97855b9f58d7672cd83a21e3c3bc2bfd2d7a6567c"
+      "sha256": "e927860c78af2a47d8e789b3d79869bfee2d0d43dccf7eabe6d54103bcf10701"
     },
     {
       "path": "static/app.js",

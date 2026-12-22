@@ -68,3 +68,32 @@ def activate(key):
         return None
     db.set_setting("license_key", key.strip())
     return payload
+
+
+# Phân tầng tính năng: basic (miễn phí/cơ bản) và pro (trả phí hoặc được cấp mã)
+PRO_FEATURES = {
+    "multi_page": "Kết nối nhiều Page",
+    "ai_messages": "Tin nhắn AI tự động",
+    "time_range_campaigns": "Chiến dịch theo khoảng thời gian khách nhắn",
+    "unlimited_window": "Chăm sóc khách cũ không giới hạn thời gian",
+    "export": "Xuất báo cáo CSV",
+    "reports": "Báo cáo nâng cao",
+}
+
+
+def plan():
+    """Gói hiện tại: pro khi dùng thử hoặc mã pro/vĩnh viễn; basic khi hết hạn/chưa mua."""
+    st = status()
+    if st["state"] == "trial":
+        return "pro"
+    if st["state"] == "licensed":
+        return "pro" if st.get("plan", "").startswith(("pro", "vinh-vien")) else "basic"
+    return "basic"
+
+
+def has_feature(feature):
+    return plan() == "pro"
+
+
+def features():
+    return {k: has_feature(k) for k in PRO_FEATURES}

@@ -15,7 +15,8 @@ import re
 import urllib.request
 from datetime import timedelta
 
-from . import db, security
+from . import db
+from . import license as _lic, security
 from .pancake import PancakeClient, PancakeError
 
 TERMINAL_STATUSES = {"replied", "purchased", "stopped", "ineligible"}
@@ -23,7 +24,10 @@ TERMINAL_STATUSES = {"replied", "purchased", "stopped", "ineligible"}
 
 def _window_hours():
     try:
-        return float(db.get_setting("messaging_window_hours", "24"))
+        hours = float(db.get_setting("messaging_window_hours", "24"))
+        if hours == 0 and not _lic.has_feature("unlimited_window"):
+            return 24.0  # gói Cơ bản: cửa sổ 24 giờ; không giới hạn thuộc gói Nâng cao
+        return hours
     except ValueError:
         return 24.0
 

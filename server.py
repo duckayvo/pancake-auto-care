@@ -211,7 +211,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.webhook(body)
 
         if method == "GET" and path == "/api/license":
-            return self.send_json(lic.status())
+            return self.send_json({**lic.status(), "plan_tier": lic.plan(),
+                                   "features": lic.features()})
         if method == "POST" and path == "/api/license/activate":
             payload = lic.activate((body or {}).get("key", ""))
             if not payload:
@@ -223,10 +224,6 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/setup":
             return self.setup_account(body)
         if method == "POST" and path == "/api/login":
-            st = lic.status()
-            if st["state"] == "expired":
-                return self.send_json({"error": "Bản dùng thử đã hết hạn hoặc mã kích hoạt đã hết hạn. "
-                                       "Hãy nhập mã kích hoạt để tiếp tục sử dụng.", "license": st}, 403)
             return self.login(body)
         if method == "POST" and path == "/api/register":
             return self.register(body)
@@ -236,6 +233,9 @@ class Handler(BaseHTTPRequestHandler):
         user = self.require_user()
         if not user:
             return
+        if path in ("/api/history/export.csv", "/api/reports") and not lic.has_feature("export"):
+            return self.send_json({"error": "Tính năng này thuộc gói Nâng cao. "
+                                   "Hãy mua gói hoặc liên hệ quản trị viên để được cấp mã kích hoạt."}, 403)
         perm = required_permission(method, path)
         if perm and not has_perm(user, perm):
             return self.send_json(
@@ -789,6 +789,16 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "Không hỗ trợ"}, 405)
 
     def create_row(self, kind, body, user, now):
+        if kind == "pages" and not lic.has_feature("multi_page"):
+            live = db.query_one("SELECT COUNT(*) c FROM pages WHERE mode='live'")["c"]
+            if live >= 1:
+                return self.send_json({"error": "Gói Cơ bản chỉ kết nối được 1 Page. "
+                                       "Hãy nâng cấp gói Nâng cao để kết nối thêm Page."}, 403)
+        if kind == "campaigns" and not lic.has_feature("ai_messages"):
+            if (body.get("use_ai") in (1, "1", True)) or (body.get("target_mode") or "all") != "all":
+                return self.send_json({"error": "Tin nhắn AI và chiến dịch theo khoảng thời gian "
+                                       "thuộc gói Nâng cao. Hãy mua gói hoặc liên hệ quản trị viên "
+                                       "để được cấp mã kích hoạt."}, 403)
         if kind == "templates":
             if not body.get("name") or not body.get("body"):
                 return self.send_json({"error": "Cần tên và nội dung mẫu tin"}, 400)
