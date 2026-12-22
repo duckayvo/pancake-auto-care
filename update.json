@@ -1,11 +1,11 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 2.5.0: bỏ giới hạn cửa sổ 24 giờ, nhắn được cả khách cũ nhiều tháng",
+  "notes": "Bản 2.6.0: xưng hô anh/chị theo giới tính + tên khách, icon riêng từng khách, gửi cách nhau 7 giây, giãn nhịp gửi",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "732f64d874f90788c0199b0c19bfd9b3b6436e140114e53e462832532d74c61c"
+      "sha256": "6693435eadb673dda297a0652d241e293e361200bc40db949cf2501d18dd01ee"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "6c73b87d4a18111dfe2542323b991b89de7c6341e33a79e058dd834b16ff0046"
+      "sha256": "63190c5be7f981d919d3be4d1429cc42e2bac3b1167e030e16c65412cad7f1d6"
     },
     {
       "path": "app/engine.py",
-      "sha256": "6eb1a6f2e2a508f2e58f5729f0a0fb5de540cbed60cc9bb7639740266123068e"
+      "sha256": "0faf7536df6bfd6492302609d3029a21260181cfaa8c28edc4385c934049f4cd"
     },
     {
       "path": "app/pancake.py",
@@ -33,15 +33,15 @@
     },
     {
       "path": "server.py",
-      "sha256": "d88fdd9c4d9ffe44ed82c3fd608b86a019c80065bcf8cfaaa26b8332ae641fe9"
+      "sha256": "e53b4f5b323867cc31fc83908fe764b332aee943ea93f7d1209f35f4802dce85"
     },
     {
       "path": "static/app.js",
-      "sha256": "114702c7276eef66e8a243709aad58bb5a12e11714d30d1778e2765ab65a4042"
+      "sha256": "324cb5ebe651e8d95237b2168f39188f417f4bf889858e0d1d10e3cc9fdbfde6"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "ac03544a15bb394090753d8b41468822022741716b5838a6197a42433c91d92b"
+      "sha256": "1d2ee6010d2afdd92c016397f71ebab7847827d293e5754fd475929552cdfd04"
     },
     {
       "path": "static/index.html",

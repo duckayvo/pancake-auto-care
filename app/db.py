@@ -147,6 +147,7 @@ CREATE TABLE IF NOT EXISTS customers(
   order_status TEXT NOT NULL DEFAULT 'none',    -- none | ordered
   opted_out INTEGER NOT NULL DEFAULT 0,
   blocked INTEGER NOT NULL DEFAULT 0,          -- khách đã chặn Page
+  gender TEXT NOT NULL DEFAULT '',             -- male | female | '' (chưa rõ)
   conv_hash TEXT NOT NULL DEFAULT '',          -- vân tay hội thoại để đồng bộ tăng dần
   paused INTEGER NOT NULL DEFAULT 0,
   excluded INTEGER NOT NULL DEFAULT 0,
@@ -216,7 +217,10 @@ DEFAULT_SETTINGS = {
     "timezone_offset_hours": "7",          # Asia/Ho_Chi_Minh
     "messaging_window_hours": "0",         # 0 = không giới hạn (chủ Page yêu cầu nhắn cả khách cũ); 24 = cửa sổ tiêu chuẩn Meta
     "poll_interval_seconds": "30",
-    "care_all_customers": "1",              # chăm sóc mọi khách trừ khách đã chặn Page/từ chối nhận tin
+    "max_sends_per_tick": "5",              # tối đa tin gửi mỗi vòng kiểm tra (giãn nhịp, tránh gửi dồn khách cũ)
+    "care_all_customers": "1",
+    "send_gap_seconds": "7",                # khoảng cách gửi giữa 2 khách (giây)
+    "vary_icons": "1",                      # mỗi tin một icon khác nhau tránh trùng nội dung              # chăm sóc mọi khách trừ khách đã chặn Page/từ chối nhận tin
     "ai_provider": "builtin",              # builtin | openai_compatible
     "ai_base_url": "https://api.openai.com/v1",
     "ai_model": "gpt-4o-mini",
@@ -273,6 +277,8 @@ def init_db(seed=True):
         ]:
             if col not in kcols:
                 conn().execute(ddl)
+        if "gender" not in ccols:
+            conn().execute("ALTER TABLE customers ADD COLUMN gender TEXT NOT NULL DEFAULT ''")
         if "first_customer_at" not in ccols:
             conn().execute("ALTER TABLE customers ADD COLUMN first_customer_at TEXT")
             conn().execute("UPDATE customers SET first_customer_at=last_customer_at WHERE first_customer_at IS NULL")

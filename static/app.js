@@ -588,6 +588,11 @@ const VIEWS = {
               <option value="4320" ${s.messaging_window_hours === "4320" ? "selected" : ""}>6 ${t("months_unit")}</option>
             </select></div>
             <div><label>${t("set_poll")}</label><input id="set-poll" type="number" min="15" value="${esc(s.poll_interval_seconds)}"></div>
+            <div><label>${t("set_max_sends")}</label><input id="set-max-sends" type="number" min="1" value="${esc(s.max_sends_per_tick || 5)}"></div>
+            <div><label>${t("set_send_gap")}</label><input id="set-send-gap" type="number" min="0" step="0.5" value="${esc(s.send_gap_seconds || 7)}"></div>
+            <div><label>${t("set_vary_icons")}</label><select id="set-vary-icons">
+              <option value="1" ${s.vary_icons !== "0" ? "selected" : ""}>${t("vary_icons_on")}</option>
+              <option value="0" ${s.vary_icons === "0" ? "selected" : ""}>${t("vary_icons_off")}</option></select></div>
             <div><label>${t("set_retention")}</label><input id="set-retention" type="number" value="${esc(s.data_retention_days)}"></div>
           </div>
           <button class="btn primary" style="margin-top:16px" onclick="saveSettings()">${t("btn_save")}</button>
@@ -653,6 +658,11 @@ async function openCustomer(id) {
       <dt>${t("col_followups")}</dt><dd>${c.followups_sent} ${t("times")}</dd>
       <dt>${t("col_next")}</dt><dd>${fmtTime(c.next_followup_at)}</dd>
       <dt>${t("col_order")}</dt><dd>${c.order_status === "ordered" ? t("ordered") : t("not_ordered")}</dd>
+      <dt>${t("gender")}</dt><dd>${can("customers.manage") ? `<select onchange="setGender(${c.id}, this.value)" style="width:auto">
+        <option value="" ${!c.gender ? "selected" : ""}>${t("gender_auto")}</option>
+        <option value="male" ${c.gender === "male" ? "selected" : ""}>${t("gender_male")}</option>
+        <option value="female" ${c.gender === "female" ? "selected" : ""}>${t("gender_female")}</option></select>`
+        : esc(c.gender || t("gender_auto"))}</dd>
       ${c.stop_reason ? `<dt>${t("stop_reason")}</dt><dd>${esc(reasonText(c.stop_reason))}</dd>` : ""}
     </dl>
     ${can("customers.manage") ? `<div class="action-row">
@@ -692,6 +702,10 @@ async function openCustomer(id) {
         || `<tr><td class="empty">${t("empty_data")}</td></tr>`}
     </tbody></table></div>`;
   drawer.classList.remove("hidden");
+}
+async function setGender(id, gender) {
+  try { await api(`/api/customers/${id}/set-gender`, { method: "POST", body: { gender } }); toast(t("saved")); }
+  catch (e) { toast(e.message); }
 }
 async function custAction(id, action) {
   try {
@@ -748,6 +762,9 @@ async function saveSettings() {
       language: $("#set-language").value, dry_run: $("#set-dry-run").value, care_all_customers: ($("#set-care-all") || {}).value || "1", update_url: ($("#set-update-url") || {}).value || "",
       timezone_offset_hours: $("#set-tz").value,
       messaging_window_hours: $("#set-window").value,
+      max_sends_per_tick: ($("#set-max-sends") || {}).value || "5",
+      send_gap_seconds: ($("#set-send-gap") || {}).value || "7",
+      vary_icons: ($("#set-vary-icons") || {}).value || "1",
       poll_interval_seconds: $("#set-poll").value,
       data_retention_days: $("#set-retention").value,
       ai_provider: $("#set-ai-provider").value,

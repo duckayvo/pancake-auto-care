@@ -59,6 +59,68 @@ def contains_keyword(text, setting_key):
     return any(k in t for k in keywords(setting_key))
 
 
+# ---------------------------------------------------------------- giới tính / xưng hô
+_FEMALE_NAMES = {"thị","hoa","lan","mai","hương","thảo","linh","trang","huyền","phương",
+    "thủy","thu","hà","ngọc","nhung","diệp","quỳnh","trâm","vy","my","hạnh","tuyết","nhi",
+    "thư","hiền","loan","phượng","oanh","yến","kiều","duyên","thắm","hồng","cúc","đào","liễu"}
+_MALE_NAMES = {"văn","đức","minh","tuấn","hùng","nam","long","thắng","cường","dũng","huy",
+    "khoa","phong","sơn","tùng","hải","đạt","thành","công","phúc","lộc","tài","khánh","duy",
+    "hiếu","trung","kiên","bình","quang","vinh","tâm","tiến","hậu","thịnh","lâm","phát"}
+
+
+def detect_gender(customer):
+    """Nhận diện giới tính: ưu tiên dữ liệu đã lưu/Pancake, sau đó đoán theo tên Việt."""
+    g = (customer.get("gender") or "").strip().lower()
+    if g in ("male", "nam", "m", "1"):
+        return "male"
+    if g in ("female", "nữ", "nu", "f", "2"):
+        return "female"
+    parts = [p.lower() for p in (customer.get("name") or "").split() if p]
+    if not parts:
+        return ""
+    if "thị" in parts:
+        return "female"
+    if "văn" in parts:
+        return "male"
+    last = parts[-1]
+    if last in _FEMALE_NAMES:
+        return "female"
+    if last in _MALE_NAMES:
+        return "male"
+    if "anh" in parts[:-1]:
+        return "female"
+    return ""
+
+
+def pronoun(customer):
+    return {"male": "anh", "female": "chị"}.get(detect_gender(customer), "anh/chị")
+
+
+_ICONS = ["🌸", "✨", "💌", "🌿", "⭐", "🎁", "💖", "🌼", "🍀", "💫", "🌺", "☀️", "🦋", "🌷", "💐", "🕊️"]
+
+
+def personalize_message(content, customer, step=1):
+    """Chuẩn hoá xưng hô theo giới tính + kèm tên khách + icon riêng từng khách.
+    Không thay đổi nội dung chính anh đưa cho tool."""
+    text = (content or "").strip()
+    if not text:
+        return text
+    pro = pronoun(customer)
+    name = (customer.get("name") or "").strip()
+    short = name.split()[-1] if name else ""
+    if pro in ("anh", "chị"):
+        text = text.replace("anh/chị", pro).replace("Anh/Chị", pro.capitalize())
+        text = text.replace("chị/anh", pro)
+    if short and short.lower() not in text.lower():
+        text = f"Dạ em chào {pro} {short} ạ. " + text[0].lower() + text[1:]
+    if db.get_setting("vary_icons", "1") == "1":
+        idx = (int(customer.get("id") or 0) * 7 + int(step or 1) * 3) % len(_ICONS)
+        icon = _ICONS[idx]
+        if icon not in text:
+            text = f"{icon} {text}" if idx % 2 == 0 else f"{text} {icon}"
+    return text
+
+
 # ---------------------------------------------------------------- mẫu tin / AI
 def render_template(body, customer, page_name=""):
     name = (customer.get("name") or "").strip()
@@ -70,6 +132,9 @@ def render_template(body, customer, page_name=""):
         or "sản phẩm mình đang quan tâm",
         "salesperson_name": (customer.get("salesperson") or "").strip() or "em",
         "page_name": page_name or "shop",
+        "anh_chi": pronoun(customer),
+        "ten_khach": short_name,
+        "xung_ho": pronoun(customer),
     }
     out = body or ""
     for k, v in values.items():
@@ -287,12 +352,20 @@ def stop_sequence(customer_id, reason, new_status=None):
     cust = db.query_one("SELECT * FROM customers WHERE id=?", (customer_id,))
     if not cust:
         return
+    status = new_status or cust["status"]
+    # Idempotent: đã dừng đúng lý do này và không còn lịch chờ thì không ghi
+    # thêm lịch sử nữa (refresh_statuses chạy mỗi 30 giây, tránh ngập log/giật lag).
+    if cust["status"] == status and cust.get("stop_reason") == reason:
+        pending = db.query_one(
+            "SELECT COUNT(*) n FROM scheduled WHERE customer_id=? AND status='pending'",
+            (customer_id,))["n"]
+        if not pending:
+            return
     db.execute(
         "UPDATE scheduled SET status='cancelled', cancel_reason=? "
         "WHERE customer_id=? AND status='pending'",
         (reason, customer_id),
     )
-    status = new_status or cust["status"]
     db.execute(
         "UPDATE customers SET status=?, stop_reason=?, next_followup_at=NULL, updated_at=? WHERE id=?",
         (status, reason, now, customer_id),
@@ -392,10 +465,11 @@ def record_staff_message(customer_id, body, external_id=None, when=None, is_ours
 
 
 # ---------------------------------------------------------------- lên lịch
-def campaign_for(customer, now=None):
+def campaign_for(customer, now=None, campaigns=None):
     now = now or db.now_utc()
     candidates = []
-    for c in db.query("SELECT * FROM campaigns WHERE active=1 ORDER BY id"):
+    for c in (campaigns if campaigns is not None
+              else db.query("SELECT * FROM campaigns WHERE active=1 ORDER BY id")):
         try:
             page_ids = json.loads(c.get("page_ids") or "[]")
         except ValueError:
@@ -466,15 +540,22 @@ def refresh_statuses(now=None):
     else:
         customers = db.query(
             "SELECT * FROM customers WHERE status NOT IN ('replied','purchased','stopped','ineligible')")
+    campaigns = db.query("SELECT * FROM campaigns WHERE active=1 ORDER BY id")
     for cust in customers:
         expires = window_expires_at(cust)
         if expires and now >= expires:
             stop_sequence(cust["id"], "window_expired", "ineligible")
             continue
-        campaign = campaign_for(cust)
+        campaign = campaign_for(cust, now, campaigns)
         if campaign and campaign.get("active"):
             ok, _ = eligibility(cust, campaign, now, check_hours=False)
             if ok:
+                if cust["status"] == "ineligible":
+                    # Đủ điều kiện trở lại (vd chủ Page mở rộng cửa sổ nhắn tin)
+                    db.execute(
+                        "UPDATE customers SET status='waiting', stop_reason='', updated_at=? WHERE id=?",
+                        (db.iso(now), cust["id"]))
+                    cust = dict(cust, status="waiting", stop_reason="")
                 ensure_schedule(cust, campaign, now)
         cust = db.query_one("SELECT * FROM customers WHERE id=?", (cust["id"],))
         nxt = db.parse_iso(cust.get("next_followup_at"))
@@ -545,6 +626,7 @@ def send_followup(scheduled_row, now=None, manual=False):
         if not content:
             content = generate_ai_message(cust, page_name, "friendly", step)
 
+    content = personalize_message(content, cust, step)
     is_live = bool(page and page.get("mode") == "live" and page.get("status") == "connected")
     dry_run = db.get_setting("dry_run", "1") == "1"
     api_response, fail_reason = "", ""
@@ -626,13 +708,31 @@ def run_tick(now=None):
         (db.iso(now),),
     )
     sent_customers = set()
+    real_sends = 0
+    try:
+        gap = max(0.0, float(db.get_setting("send_gap_seconds", "7")))
+    except ValueError:
+        gap = 7.0
+    try:
+        max_sends = max(1, int(db.get_setting("max_sends_per_tick", "5")))
+    except ValueError:
+        max_sends = 5
     for row in due:
+        if summary["sent"] >= max_sends:
+            # Giãn nhịp gửi: khách cũ đến hạn hàng loạt không bị gửi dồn một lúc
+            # (tránh bị chặn/báo cáo spam); phần còn lại chờ vòng kiểm tra sau.
+            summary["deferred"] += 1
+            continue
         if row["customer_id"] in sent_customers:
             continue  # không gửi 2 tin cùng lúc cho một hội thoại
+        if real_sends and gap:
+            time.sleep(gap)  # khoảng cách gửi giữa các khách (mặc định 7 giây)
         result = send_followup(row, now)
         if result.get("sent"):
             summary["sent"] += 1
             sent_customers.add(row["customer_id"])
+            if result.get("live"):
+                real_sends += 1
         elif result.get("deferred"):
             summary["deferred"] += 1
         else:
@@ -673,6 +773,10 @@ def sync_page(page):
         elif name and not existing.get("name"):
             db.execute("UPDATE customers SET name=?, psid=? WHERE id=?",
                        (name, psid, existing["id"]))
+        gender = str(cust_info.get("gender") or conv.get("gender") or "").lower()
+        if gender in ("male", "female", "nam", "nữ") and not existing.get("gender"):
+            db.execute("UPDATE customers SET gender=? WHERE id=?",
+                       ("male" if gender in ("male", "nam") else "female", existing["id"]))
         if conv.get("is_blocked") or conv.get("blocked") or cust_info.get("is_blocked"):
             db.execute("UPDATE customers SET blocked=1 WHERE id=?", (existing["id"],))
         # Đồng bộ tăng dần: hội thoại không thay đổi -> bỏ qua, không gọi API tin nhắn

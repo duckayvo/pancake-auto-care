@@ -656,6 +656,10 @@ class Handler(BaseHTTPRequestHandler):
         elif action == "mark-resolved":
             db.execute("UPDATE customers SET resolved=1 WHERE id=?", (cid,))
             engine.stop_sequence(cid, "resolved", "stopped")
+        elif action == "set-gender":
+            g = (body or {}).get("gender", "")
+            if g in ("male", "female", ""):
+                db.execute("UPDATE customers SET gender=?, updated_at=? WHERE id=?", (g, now, cid))
         elif action == "mark-blocked":
             db.execute("UPDATE customers SET blocked=1, updated_at=? WHERE id=?", (now, cid))
             engine.stop_sequence(cid, "blocked", "stopped")
@@ -888,7 +892,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def get_settings(self):
         keys = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
-                "poll_interval_seconds", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
+                "poll_interval_seconds", "max_sends_per_tick", "send_gap_seconds", "vary_icons", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
                 "data_retention_days", "optout_keywords", "order_keywords"]
         out = {k: db.get_setting(k) for k in keys}
         out["ai_api_key_set"] = bool(security.decrypt_secret(db.get_setting("ai_api_key_enc")))
@@ -897,7 +901,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def put_settings(self, body, user):
         allowed = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
-                   "poll_interval_seconds", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
+                   "poll_interval_seconds", "max_sends_per_tick", "send_gap_seconds", "vary_icons", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
                    "data_retention_days", "optout_keywords", "order_keywords"]
         for k in allowed:
             if k in body:
