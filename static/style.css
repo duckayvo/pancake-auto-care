@@ -191,3 +191,56 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   .kpi-grid{grid-template-columns:1fr}
   h2{font-size:19px}
 }
+
+/* ===== Giao diện sáng cam nhạt + trắng / tối xanh đen + đen, nền slime trong ===== */
+:root{
+  --bg:#fff7ef; --surface:rgba(255,255,255,.72); --text:#3d2c1e; --muted:#9a7d68;
+  --border:rgba(244,164,96,.35); --accent:#f08c3c; --accent-dark:#d96f1e;
+  --accent-soft:rgba(255,214,178,.55); --sidebar:linear-gradient(180deg,#ffb877,#ff9a4d);
+  --sidebar-text:#fff7ef; --shadow:0 8px 28px rgba(240,140,60,.16);
+  --slime1:rgba(255,183,120,.55); --slime2:rgba(255,214,170,.5); --slime3:rgba(255,160,90,.35);
+  --input-bg:rgba(255,255,255,.85); --hover:rgba(255,190,130,.18);
+}
+html[data-theme="dark"]{
+  --bg:#020608; --surface:rgba(8,25,34,.72); --text:#dceef5; --muted:#7fa3b3;
+  --border:rgba(45,110,140,.45); --accent:#1f7ea6; --accent-dark:#2b9cc4;
+  --accent-soft:rgba(18,64,86,.6); --sidebar:linear-gradient(180deg,#04141d,#000000);
+  --sidebar-text:#b9d9e6; --shadow:0 8px 28px rgba(0,0,0,.55);
+  --slime1:rgba(10,70,100,.55); --slime2:rgba(6,40,60,.6); --slime3:rgba(16,110,150,.32);
+  --input-bg:rgba(4,18,26,.85); --hover:rgba(31,126,166,.16);
+  --warn-bg:rgba(90,64,10,.45); --danger-bg:rgba(90,20,16,.45); --ok-bg:rgba(12,70,40,.45);
+}
+body{background:var(--bg);position:relative;overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;border-radius:50%;filter:blur(60px);
+  z-index:-1;pointer-events:none;animation:slime-float 16s ease-in-out infinite alternate}
+body::before{width:55vw;height:55vw;left:-18vw;top:-22vw;
+  background:radial-gradient(circle at 35% 35%,var(--slime1),var(--slime2) 55%,transparent 72%)}
+body::after{width:48vw;height:48vw;right:-16vw;bottom:-20vw;animation-delay:-8s;
+  background:radial-gradient(circle at 60% 40%,var(--slime3),var(--slime2) 55%,transparent 72%)}
+@keyframes slime-float{
+  from{transform:translate(0,0) scale(1) rotate(0deg)}
+  50%{transform:translate(4vw,3vh) scale(1.08,1.14) rotate(8deg)}
+  to{transform:translate(-2vw,6vh) scale(1.14,1.02) rotate(-6deg)}}
+.card,.kpi,.login-card,.modal-card,.drawer,.notif-panel{
+  background:var(--surface);backdrop-filter:blur(14px) saturate(1.3);
+  -webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.sidebar{background:var(--sidebar)}
+input,select,textarea{background:var(--input-bg)}
+.btn{background:var(--input-bg)}
+.btn.primary{background:var(--accent)}
+thead th{background:var(--surface);backdrop-filter:blur(10px)}
+tr.clickable:hover td,.notif-item:hover{background:var(--hover)}
+.msg.customer{background:var(--hover)}
+.bar-track{background:var(--hover)}
+code{background:var(--hover)}
+.login-screen{background:transparent}
+.logo-badge{background:linear-gradient(135deg,var(--accent),var(--accent-dark))}
+.nav-item.active{background:rgba(255,255,255,.28);color:#fff}
+html[data-theme="dark"] .nav-item.active{background:rgba(31,126,166,.45)}
+.brand-sub{color:rgba(255,255,255,.75)}
+.user-box .muted{color:rgba(255,255,255,.7)}
+.b-ineligible,.b-cancelled{background:var(--hover);color:var(--muted)}
+.b-waiting{background:var(--hover);color:var(--muted)}
+.b-sent,.msg.system{background:var(--accent-soft);color:var(--accent-dark)}
+html[data-theme="dark"] .b-sent,html[data-theme="dark"] .msg.system{color:#9fd4ec}
+.theme-btn{font-size:17px;line-height:1}

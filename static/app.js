@@ -67,7 +67,17 @@ function reasonText(code) {
 }
 
 /* ------------------------------------------------------------------ khởi động */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem("pac_theme", theme);
+  const b = $("#theme-btn");
+  if (b) b.textContent = theme === "dark" ? "☀️" : "🌙";
+}
 async function boot() {
+  applyTheme(localStorage.getItem("pac_theme") || "light");
+  const tb = $("#theme-btn");
+  if (tb) tb.onclick = () =>
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
   applyI18n();
   $("#lang-select").value = LANG;
   $("#lang-select").onchange = e => {
