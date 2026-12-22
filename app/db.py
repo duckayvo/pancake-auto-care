@@ -46,6 +46,8 @@ def conn():
         _conn.execute("PRAGMA journal_mode=WAL")
         _conn.execute("PRAGMA synchronous=NORMAL")
         _conn.execute("PRAGMA foreign_keys=ON")
+        _conn.execute("PRAGMA busy_timeout=5000")
+        _conn.execute("PRAGMA cache_size=-20000")  # ~20MB cache trang
     return _conn
 
 
@@ -137,6 +139,8 @@ CREATE TABLE IF NOT EXISTS customers(
   next_followup_at TEXT,
   order_status TEXT NOT NULL DEFAULT 'none',    -- none | ordered
   opted_out INTEGER NOT NULL DEFAULT 0,
+  blocked INTEGER NOT NULL DEFAULT 0,          -- khách đã chặn Page
+  conv_hash TEXT NOT NULL DEFAULT '',          -- vân tay hội thoại để đồng bộ tăng dần
   paused INTEGER NOT NULL DEFAULT 0,
   excluded INTEGER NOT NULL DEFAULT 0,
   resolved INTEGER NOT NULL DEFAULT 0,
@@ -204,7 +208,8 @@ DEFAULT_SETTINGS = {
     "update_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json",                         # mặc định chỉ ghi log, không gửi thật
     "timezone_offset_hours": "7",          # Asia/Ho_Chi_Minh
     "messaging_window_hours": "24",        # cửa sổ nhắn tin tiêu chuẩn của Meta
-    "poll_interval_seconds": "60",
+    "poll_interval_seconds": "30",
+    "care_all_customers": "1",              # chăm sóc mọi khách trừ khách đã chặn Page/từ chối nhận tin
     "ai_provider": "builtin",              # builtin | openai_compatible
     "ai_base_url": "https://api.openai.com/v1",
     "ai_model": "gpt-4o-mini",
@@ -245,7 +250,22 @@ def init_db(seed=True):
             conn().execute("ALTER TABLE users ADD COLUMN permissions TEXT NOT NULL DEFAULT '[]'")
         if "active" not in cols:
             conn().execute("ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
+        ccols = [r[1] for r in conn().execute("PRAGMA table_info(customers)").fetchall()]
+        if "blocked" not in ccols:
+            conn().execute("ALTER TABLE customers ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0")
+        if "conv_hash" not in ccols:
+            conn().execute("ALTER TABLE customers ADD COLUMN conv_hash TEXT NOT NULL DEFAULT ''")
+        for idx in [
+            "CREATE INDEX IF NOT EXISTS idx_customers_status ON customers(status)",
+            "CREATE INDEX IF NOT EXISTS idx_customers_updated ON customers(updated_at DESC)",
+            "CREATE INDEX IF NOT EXISTS idx_messages_customer ON messages(customer_id, created_at)",
+            "CREATE INDEX IF NOT EXISTS idx_scheduled_due ON scheduled(status, scheduled_at)",
+            "CREATE INDEX IF NOT EXISTS idx_history_created ON history(created_at DESC)",
+        ]:
+            conn().execute(idx)
         conn().commit()
+    # Nâng cấp: chu kỳ đồng bộ mặc định cũ 60s -> 30s để khách mới hiện nhanh hơn
+    execute("UPDATE settings SET value='30' WHERE key='poll_interval_seconds' AND value='60'")
     for k, v in DEFAULT_SETTINGS.items():
         if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
             set_setting(k, v)

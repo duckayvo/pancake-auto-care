@@ -6,6 +6,8 @@ Biến môi trường: PORT, HOST, PANCAKE_AUTO_CARE_SECRET, PANCAKE_AUTO_CARE_D
 """
 import csv
 import io
+import gzip
+import hashlib
 import json
 import os
 import re
@@ -126,6 +128,9 @@ class Handler(BaseHTTPRequestHandler):
         body = json.dumps(data, ensure_ascii=False).encode()
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        if len(body) > 2048 and "gzip" in (self.headers.get("Accept-Encoding") or ""):
+            body = gzip.compress(body, 6)
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(body)))
         for k, v in (extra_headers or {}).items():
             self.send_header(k, v)
@@ -306,10 +311,21 @@ class Handler(BaseHTTPRequestHandler):
         ext = os.path.splitext(name)[1]
         with open(full, "rb") as f:
             data = f.read()
+        etag = '"' + hashlib.sha256(data).hexdigest()[:16] + '"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            return
         self.send_response(200)
         self.send_header("Content-Type", types.get(ext, "application/octet-stream") + "; charset=utf-8")
+        if ext in (".js", ".css", ".html") and "gzip" in (self.headers.get("Accept-Encoding") or ""):
+            data = gzip.compress(data, 6)
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("ETag", etag)
+        self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(data)
 
@@ -577,7 +593,6 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- khách hàng
     def list_customers(self, qs):
-        engine.refresh_statuses()
         sql = "SELECT * FROM customers WHERE 1=1"
         params = []
         if qs.get("search"):
@@ -592,7 +607,7 @@ class Handler(BaseHTTPRequestHandler):
         sort = qs.get("sort", "next_followup_at")
         if sort not in ("next_followup_at", "last_customer_at", "last_staff_at", "name", "followups_sent"):
             sort = "next_followup_at"
-        sql += f" ORDER BY {sort} IS NULL, {sort} LIMIT 500"
+        sql += f" ORDER BY updated_at DESC LIMIT 200"
         rows = [public_customer(c) for c in db.query(sql, params)]
         return self.send_json({"customers": rows})
 
@@ -635,6 +650,11 @@ class Handler(BaseHTTPRequestHandler):
         elif action == "mark-resolved":
             db.execute("UPDATE customers SET resolved=1 WHERE id=?", (cid,))
             engine.stop_sequence(cid, "resolved", "stopped")
+        elif action == "mark-blocked":
+            db.execute("UPDATE customers SET blocked=1, updated_at=? WHERE id=?", (now, cid))
+            engine.stop_sequence(cid, "blocked", "stopped")
+        elif action == "unblock":
+            db.execute("UPDATE customers SET blocked=0, stop_reason='', status='waiting', updated_at=? WHERE id=?", (now, cid))
         elif action == "opt-out":
             db.execute("UPDATE customers SET opted_out=1 WHERE id=?", (cid,))
             engine.stop_sequence(cid, "opt_out", "stopped")
@@ -851,7 +871,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def get_settings(self):
         keys = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
-                "poll_interval_seconds", "ai_provider", "ai_base_url", "ai_model",
+                "poll_interval_seconds", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
                 "data_retention_days", "optout_keywords", "order_keywords"]
         out = {k: db.get_setting(k) for k in keys}
         out["ai_api_key_set"] = bool(security.decrypt_secret(db.get_setting("ai_api_key_enc")))
@@ -860,7 +880,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def put_settings(self, body, user):
         allowed = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
-                   "poll_interval_seconds", "ai_provider", "ai_base_url", "ai_model",
+                   "poll_interval_seconds", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
                    "data_retention_days", "optout_keywords", "order_keywords"]
         for k in allowed:
             if k in body:
@@ -876,14 +896,14 @@ class Handler(BaseHTTPRequestHandler):
 def scheduler_loop():
     while True:
         try:
-            interval = max(15, int(db.get_setting("poll_interval_seconds", "60")))
-        except ValueError:
-            interval = 60
-        time.sleep(interval)
-        try:
-            engine.run_tick()
+            engine.run_tick()  # đồng bộ ngay khi mở app, rồi lặp theo chu kỳ
         except Exception:
             pass  # lỗi một vòng không được làm chết bộ lập lịch
+        try:
+            interval = max(15, int(db.get_setting("poll_interval_seconds", "30")))
+        except ValueError:
+            interval = 30
+        time.sleep(interval)
 
 
 def main():

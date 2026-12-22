@@ -164,6 +164,14 @@ async function enterApp() {
     }).catch(() => {});
   }
   if (!window._notifTimer) window._notifTimer = setInterval(loadNotifications, 60000);
+  if (!window._liveTimer) window._liveTimer = setInterval(() => {
+    if (document.hidden) return;
+    if (!["customers", "dashboard", "automation", "schedule"].includes(VIEW)) return;
+    const ae = document.activeElement;
+    if (ae && ["INPUT", "TEXTAREA", "SELECT"].includes(ae.tagName)) return;
+    if (!$("#drawer").classList.contains("hidden")) return;
+    VIEWS[VIEW]($("#view")).catch(() => {});
+  }, 20000);
   const views = allowedViews();
   go(views.includes("dashboard") ? "dashboard" : (views[0] || "dashboard"));
 }
@@ -561,6 +569,9 @@ const VIEWS = {
           <label>${t("set_dry_run")}</label>
           <select id="set-dry-run"><option value="1" ${s.dry_run !== "0" ? "selected" : ""}>${t("dry_run_on")}</option>
             <option value="0" ${s.dry_run === "0" ? "selected" : ""}>${t("dry_run_off")}</option></select>
+          <label>${t("set_care_all")}</label>
+          <select id="set-care-all"><option value="1" ${s.care_all_customers !== "0" ? "selected" : ""}>${t("care_all_on")}</option>
+            <option value="0" ${s.care_all_customers === "0" ? "selected" : ""}>${t("care_all_off")}</option></select>
           <div class="form-grid">
             <div><label>${t("set_timezone")}</label><input id="set-tz" type="number" step="0.5" value="${esc(s.timezone_offset_hours)}"></div>
             <div><label>${t("set_window")}</label><input id="set-window" type="number" value="${esc(s.messaging_window_hours)}"></div>
@@ -722,7 +733,7 @@ async function pageAction(id, action) {
 async function saveSettings() {
   try {
     await api("/api/settings", { method: "PUT", body: {
-      language: $("#set-language").value, dry_run: $("#set-dry-run").value, update_url: ($("#set-update-url") || {}).value || "",
+      language: $("#set-language").value, dry_run: $("#set-dry-run").value, care_all_customers: ($("#set-care-all") || {}).value || "1", update_url: ($("#set-update-url") || {}).value || "",
       timezone_offset_hours: $("#set-tz").value,
       messaging_window_hours: $("#set-window").value,
       poll_interval_seconds: $("#set-poll").value,

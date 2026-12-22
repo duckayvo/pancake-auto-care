@@ -179,26 +179,34 @@ def _generate_via_api(customer, page_name, style, step, messages):
 
 
 # ---------------------------------------------------------------- điều kiện
+def care_all():
+    """Chế độ chăm sóc mọi khách (trừ khách đã chặn Page / từ chối nhận tin)."""
+    return db.get_setting("care_all_customers", "1") == "1"
+
+
 def eligibility(customer, campaign=None, now=None, check_hours=True):
     """Kiểm tra khách có được gửi tin chăm sóc ngay lúc này không.
     Trả về (đủ_điều_kiện, mã_lý_do)."""
     now = now or db.now_utc()
+    if customer.get("blocked"):
+        return False, "blocked"
     if customer.get("opted_out"):
         return False, "opt_out"
     if customer.get("excluded"):
         return False, "excluded"
     if customer.get("paused"):
         return False, "paused"
-    if customer.get("resolved"):
-        return False, "resolved"
-    if customer.get("order_status") == "ordered":
-        return False, "purchased"
-    if customer.get("status") in TERMINAL_STATUSES:
-        return False, customer["status"]
-    if not customer.get("last_staff_at"):
-        return False, "no_consultation"
-    if customer.get("last_sender") == "customer":
-        return False, "customer_replied"
+    if not care_all():
+        if customer.get("resolved"):
+            return False, "resolved"
+        if customer.get("order_status") == "ordered":
+            return False, "purchased"
+        if customer.get("status") in TERMINAL_STATUSES:
+            return False, customer["status"]
+        if not customer.get("last_staff_at"):
+            return False, "no_consultation"
+        if customer.get("last_sender") == "customer":
+            return False, "customer_replied"
     expires = window_expires_at(customer)
     if expires and now >= expires:
         return False, "window_expired"
@@ -274,18 +282,36 @@ def record_customer_message(customer_id, body, external_id=None, when=None):
     except Exception:
         return  # sự kiện trùng (external_id đã có) -> bỏ qua
     db.execute(
-        "UPDATE customers SET last_customer_at=?, last_sender='customer', updated_at=? WHERE id=?",
+        "UPDATE customers SET last_customer_at=?, last_sender='customer', blocked=0, updated_at=? WHERE id=?",
         (db.iso(when), db.iso(when), customer_id),
     )
     if contains_keyword(body, "optout_keywords"):
         db.execute("UPDATE customers SET opted_out=1 WHERE id=?", (customer_id,))
         stop_sequence(customer_id, "opt_out", "stopped")
-    elif contains_keyword(body, "order_keywords"):
+        return
+    if contains_keyword(body, "order_keywords"):
         db.execute("UPDATE customers SET order_status='ordered' WHERE id=?", (customer_id,))
-        stop_sequence(customer_id, "purchased", "purchased")
         db.execute(
             "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
             " VALUES(?,?,0,'Khách đã chuyển đổi thành đơn hàng',?,'converted',?)",
+            (customer_id, cust.get("campaign_id"), db.iso(when), db.iso(when)),
+        )
+        if not care_all():
+            stop_sequence(customer_id, "purchased", "purchased")
+            return
+    if care_all():
+        # Chăm sóc mọi khách: khách nhắn lại -> mở chu kỳ chăm sóc mới từ mốc này,
+        # huỷ lịch cũ để không gửi dồn, đếm lại số lần chăm sóc.
+        db.execute(
+            "UPDATE scheduled SET status='cancelled', cancel_reason='customer_replied' "
+            "WHERE customer_id=? AND status='pending'", (customer_id,))
+        db.execute(
+            "UPDATE customers SET anchor_at=?, followups_sent=0, status='waiting', "
+            "stop_reason='', resolved=0, next_followup_at=NULL, updated_at=? WHERE id=?",
+            (db.iso(when), db.iso(when), customer_id))
+        db.execute(
+            "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+            " VALUES(?,?,0,'Khách đã phản hồi — mở chu kỳ chăm sóc mới',?,'replied',?)",
             (customer_id, cust.get("campaign_id"), db.iso(when), db.iso(when)),
         )
     else:
@@ -354,7 +380,8 @@ def ensure_schedule(customer, campaign, now=None):
     step_no = customer.get("followups_sent", 0) + 1
     if step_no > len(steps) or step_no > campaign.get("max_followups", 3):
         return None
-    anchor = db.parse_iso(customer.get("anchor_at")) or db.parse_iso(customer.get("last_staff_at"))
+    anchor = (db.parse_iso(customer.get("anchor_at")) or db.parse_iso(customer.get("last_staff_at"))
+              or db.parse_iso(customer.get("last_customer_at")) or db.parse_iso(customer.get("created_at")))
     if not anchor:
         return None
     delay = float(steps[step_no - 1].get("delay_hours", 2))
@@ -384,12 +411,15 @@ def ensure_schedule(customer, campaign, now=None):
 def refresh_statuses(now=None):
     """Cập nhật trạng thái chờ/đến lịch/hết cửa sổ + tạo lịch còn thiếu."""
     now = now or db.now_utc()
-    customers = db.query(
-        "SELECT * FROM customers WHERE status NOT IN ('replied','purchased','stopped','ineligible')"
-    )
+    if care_all():
+        customers = db.query(
+            "SELECT * FROM customers WHERE blocked=0 AND opted_out=0 AND excluded=0 AND paused=0")
+    else:
+        customers = db.query(
+            "SELECT * FROM customers WHERE status NOT IN ('replied','purchased','stopped','ineligible')")
     for cust in customers:
         expires = window_expires_at(cust)
-        if expires and now >= expires and cust.get("last_sender") != "customer":
+        if expires and now >= expires:
             stop_sequence(cust["id"], "window_expired", "ineligible")
             continue
         campaign = campaign_for(cust)
@@ -495,7 +525,10 @@ def send_followup(scheduled_row, now=None, manual=False):
              scheduled_row["scheduled_at"], db.iso(now), api_response, fail_reason, retry, db.iso(now)),
         )
         # Lỗi nền tảng nghiêm trọng (hết cửa sổ/bị chặn) -> dừng chuỗi
-        if any(k in fail_reason.lower() for k in ["24", "window", "blocked", "permission", "policy"]):
+        if "block" in fail_reason.lower():
+            db.execute("UPDATE customers SET blocked=1 WHERE id=?", (cust["id"],))
+            stop_sequence(cust["id"], "blocked", "stopped")
+        elif any(k in fail_reason.lower() for k in ["24", "window", "permission", "policy"]):
             stop_sequence(cust["id"], "platform_restriction", "ineligible")
         return {"sent": False, "reason": "send_failed", "detail": fail_reason}
 
@@ -591,17 +624,25 @@ def sync_page(page):
         elif name and not existing.get("name"):
             db.execute("UPDATE customers SET name=?, psid=? WHERE id=?",
                        (name, psid, existing["id"]))
+        if conv.get("is_blocked") or conv.get("blocked") or cust_info.get("is_blocked"):
+            db.execute("UPDATE customers SET blocked=1 WHERE id=?", (existing["id"],))
+        # Đồng bộ tăng dần: hội thoại không thay đổi -> bỏ qua, không gọi API tin nhắn
+        conv_hash = hashlib.sha256(json.dumps(conv, sort_keys=True, default=str).encode()).hexdigest()[:32]
+        if existing.get("conv_hash") == conv_hash:
+            continue
+        db.execute("UPDATE customers SET conv_hash=? WHERE id=?", (conv_hash, existing["id"]))
         # Đọc tin nhắn để xác định người nhắn cuối + phát hiện khách trả lời
         try:
             msg_data = client.get_messages(conv_id)
         except PancakeError:
             continue
         msgs = msg_data.get("messages", []) if isinstance(msg_data, dict) else []
+        known = {r["external_id"] for r in db.query(
+            "SELECT external_id FROM messages WHERE customer_id=? AND external_id IS NOT NULL",
+            (existing["id"],))}
         for msg in msgs:
             ext_id = str(msg.get("id") or "")
-            if not ext_id:
-                continue
-            if db.query_one("SELECT id FROM messages WHERE external_id=?", (ext_id,)):
+            if not ext_id or ext_id in known:
                 continue
             body = msg.get("message") or msg.get("original_message") or ""
             inserted = msg.get("inserted_at") or msg.get("created_at")

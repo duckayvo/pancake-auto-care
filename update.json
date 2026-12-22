@@ -1,11 +1,11 @@
 {
-  "version": "2.2.1",
+  "version": "2.3.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 2.2.1: tự thông báo khi có bản cập nhật mới",
+  "notes": "Bản 2.3.0: mượt hơn, tự đồng bộ khách mới mỗi 30 giây, chăm sóc tất cả khách trừ khách đã chặn Page",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "fe650098093fad42070e8a2cacfb216a6c416af57bd26dd6ff479fef69f8bc71"
+      "sha256": "a42caf4a54bbbe27aa45b6efbc6356c5e299b19763e728b6cdb7201b02ebbe36"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "cd7237e74a286d211d14eb6764fa87f2bb6fb1e4d32c30bb4ded8c5ce26b47ac"
+      "sha256": "7c5dcefdea90d087d9a5cd70c0133da56c11ebabc6cac6ec7473969aedc77327"
     },
     {
       "path": "app/engine.py",
-      "sha256": "9a2a72ae94302879d9fdfaee99749ca447aa48eabdb3d75d862c80b419181227"
+      "sha256": "2fd80f03d126dacdc7a31fcfb0d0657049d1f2d110f86696a35f2d907f554455"
     },
     {
       "path": "app/pancake.py",
@@ -33,15 +33,15 @@
     },
     {
       "path": "server.py",
-      "sha256": "28e10b867e2110296df04a8d2056ac3d2c6e99da493aa9d73281a1634b8e8d45"
+      "sha256": "59fbff0b50190fa789f58a4d0460bad94e5411868be501000847b00b967303ed"
     },
     {
       "path": "static/app.js",
-      "sha256": "aacb13270dc588e9278ba33938178967c8729b0d04cd26816d1462c6576eaeeb"
+      "sha256": "f3c5cdab2f71e44d51bf9d6fcee4f7980b596517a2689ba92b7557cc633a7dec"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "59372b0ae9ab3095e529fb7610576a5bf20a8fb79a54c888e248571b48e9e79f"
+      "sha256": "0e0ba3d491fe40b8a3fdd69039f4158d9c5d3f017db2a68c045c05bc6fa37f18"
     },
     {
       "path": "static/index.html",
