@@ -228,6 +228,8 @@ DEFAULT_SETTINGS = {
     "webhook_secret_enc": "",
     "data_retention_days": "365",
     "optout_keywords": "dừng nhắn,không nhắn nữa,đừng nhắn,stop,unsubscribe,hủy đăng ký",
+    "auto_reply_enabled": "0",
+    "auto_reply_knowledge": "",
     "order_keywords": "đặt hàng,chốt đơn,mình lấy,lấy 1,lấy một,order,cho mình đặt",
 }
 

@@ -1012,7 +1012,7 @@ class Handler(BaseHTTPRequestHandler):
     def get_settings(self):
         keys = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
                 "poll_interval_seconds", "max_sends_per_tick", "send_gap_seconds", "vary_icons", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
-                "data_retention_days", "optout_keywords", "order_keywords"]
+                "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge"]
         out = {k: db.get_setting(k) for k in keys}
         out["ai_api_key_set"] = bool(security.decrypt_secret(db.get_setting("ai_api_key_enc")))
         out["webhook_secret_set"] = bool(security.decrypt_secret(db.get_setting("webhook_secret_enc")))
@@ -1024,7 +1024,7 @@ class Handler(BaseHTTPRequestHandler):
     def put_settings(self, body, user):
         allowed = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
                    "poll_interval_seconds", "max_sends_per_tick", "send_gap_seconds", "vary_icons", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
-                   "data_retention_days", "optout_keywords", "order_keywords"]
+                   "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge"]
         for k in allowed:
             if k in body:
                 if k == "update_url" and not lic.is_owner():

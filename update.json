@@ -1,11 +1,11 @@
 {
-  "version": "3.4.0",
+  "version": "3.5.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.4.0: Báo cáo lọc ngày, sửa lệch giờ Việt Nam, tiến độ chiến dịch",
+  "notes": "Bản 3.5.0: tự động trả lời khách mới nhắn, giữ nguyên chăm sóc khách",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "f5e3e93e58ffc2a20a3ca53e8025bc50d7c1dccbef4b34e2388aa9bbf8678466"
+      "sha256": "76120c1f2c4311c2154c22a6b58e00e411e0ebe76afae0daf608d9196c61f114"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "1e516e3036bb603649a259e09177e992f3373574520dac5a99e4a9d79a1251bb"
+      "sha256": "654b8c775ae4a4be0f1fa19853f5280b7c277711331b937e89ba2fff644e3211"
     },
     {
       "path": "app/engine.py",
-      "sha256": "3f3cca377117b08133bd8cd22c95fda20b4443e4afd0f5fb4165ed5d7f86b507"
+      "sha256": "dbb139d1c15830070a34edd4963e25f588b9e84ef955943d77babcac432c3500"
     },
     {
       "path": "app/license.py",
@@ -37,11 +37,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "83f34b5831fb128ccaaf5cc379e187799e3b920585dffdaa848aa9d145757c39"
+      "sha256": "f5b9eeb7e454e04e5bfa76e31c500d74db724d7e06220db654397fe69eb0629e"
     },
     {
       "path": "static/app.js",
-      "sha256": "e0ac1024e5029febea14659b030062909b0d81df7c7fee69830224704d88b9d3"
+      "sha256": "4856042f91bdc32fb76be097b67c392f39230bf39e4e29abc55d527430906249"
     },
     {
       "path": "static/i18n.js",

@@ -782,6 +782,18 @@ const VIEWS = {
           <p class="hint">Bộ máy nội bộ: app tự soạn tin bằng mẫu thông minh có sẵn, miễn phí, không cần khoá. AI bên ngoài: dùng ChatGPT/Gemini qua API, tốn phí theo lượng dùng, tin tự nhiên hơn.</p>
           <button class="btn primary" style="margin-top:16px" onclick="saveSettings()">${t("btn_save")}</button>
         </div>
+        <div class="card"><h3>Tự động trả lời khách hàng</h3>
+          <label>Bật tự động trả lời khi khách nhắn tin</label>
+          <select id="set-auto-reply">
+            <option value="1" ${s.auto_reply_enabled === "1" ? "selected" : ""}>Bật</option>
+            <option value="0" ${s.auto_reply_enabled !== "1" ? "selected" : ""}>Tắt</option>
+          </select>
+          <label>Kiến thức sản phẩm và chính sách (mỗi dòng một ý: tên sản phẩm, giá, công dụng, giao hàng, đổi trả)</label>
+          <textarea id="set-auto-knowledge" style="min-height:140px"
+            placeholder="Ví dụ:&#10;Kem Much Moore 250g giá 350.000đ, dưỡng ẩm sâu&#10;Giao hàng toàn quốc 2-4 ngày, freeship đơn từ 500.000đ&#10;Đổi trả trong 7 ngày nếu lỗi sản xuất">${esc(s.auto_reply_knowledge || "")}</textarea>
+          <p class="hint">App trả lời khách mới nhắn trong vòng đồng bộ 30 giây, xưng hô theo giới tính và tên khách. Khách khiếu nại hoặc cần nhân viên sẽ được chuyển cho người thật, app không tự trả lời. Chế độ Dry-run bật thì chỉ ghi log thử.</p>
+          <button class="btn primary" style="margin-top:12px" onclick="saveSettings()">${t("btn_save")}</button>
+        </div>
         <div class="card"><h3>${t("settings_keywords")}</h3>
           <label>${t("optout_keywords")}</label><textarea id="set-optout">${esc(s.optout_keywords)}</textarea>
           <label>${t("order_keywords")}</label><textarea id="set-order">${esc(s.order_keywords)}</textarea>
@@ -941,6 +953,8 @@ async function saveSettings() {
       vary_icons: ($("#set-vary-icons") || {}).value || "1",
       poll_interval_seconds: $("#set-poll").value,
       data_retention_days: $("#set-retention").value,
+      auto_reply_enabled: ($("#set-auto-reply") || {}).value || "0",
+      auto_reply_knowledge: ($("#set-auto-knowledge") || {}).value || "",
       ai_provider: $("#set-ai-provider").value,
       ai_base_url: $("#set-ai-url").value,
       ai_model: $("#set-ai-model").value,

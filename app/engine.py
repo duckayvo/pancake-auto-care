@@ -880,6 +880,7 @@ def sync_page(page):
                 str((msg.get("from") or {}).get("id") or "") == psid and psid)
             if from_customer:
                 record_customer_message(existing["id"], body, ext_id, when)
+                maybe_auto_reply(page, existing, body, when)
             else:
                 # Tin do chính hệ thống gửi sẽ vọng lại từ Pancake: nhận diện
                 # theo nội dung để không hiểu nhầm là nhân viên tư vấn tiếp.
@@ -890,3 +891,75 @@ def sync_page(page):
     db.execute("UPDATE pages SET last_sync_at=?, status='connected', last_error='' WHERE id=?",
                (db.iso(now), page["id"]))
     return {"conversations": len(convs)}
+
+
+HANDOFF_KEYWORDS = ["khiếu nại", "phàn nàn", "lừa", "hoàn tiền", "trả hàng",
+                    "gặp nhân viên", "gọi điện", "số điện thoại"]
+
+
+def generate_auto_reply(customer, question):
+    """Soạn trả lời tự động từ kiến thức chủ Page cung cấp + ý định câu hỏi."""
+    knowledge = (db.get_setting("auto_reply_knowledge", "") or "").strip()
+    q = (question or "").lower()
+    pron = pronoun(customer)
+    _nm = (customer.get("name") or "").strip()
+    name = _nm.split()[-1] if _nm else ""
+    greet = f"Dạ em chào {pron} {name} ạ. " if name else f"Dạ em chào {pron} ạ. "
+    if knowledge:
+        # Chọn đoạn kiến thức liên quan nhất theo từ khoá chung
+        lines = [ln.strip() for ln in knowledge.splitlines() if ln.strip()]
+        best, best_score = "", 0
+        qwords = set(re.findall(r"[a-zà-ỹ0-9]+", q))
+        for ln in lines:
+            score = len(qwords & set(re.findall(r"[a-zà-ỹ0-9]+", ln.lower())))
+            if score > best_score:
+                best, best_score = ln, score
+        if best and best_score >= 2:
+            return greet + best + f" {pron.capitalize()} cần em tư vấn thêm phần nào không ạ?"
+    if any(k in q for k in ["giá", "bao nhiêu", "tiền"]):
+        return greet + f"{pron.capitalize()} cho em xin tên sản phẩm {pron} đang quan tâm, em báo giá chính xác và ưu đãi hiện tại cho {pron} ngay ạ."
+    if any(k in q for k in ["ship", "giao", "vận chuyển", "bao lâu"]):
+        return greet + f"Bên em giao hàng toàn quốc ạ. {pron.capitalize()} cho em xin địa chỉ nhận hàng, em kiểm tra thời gian và phí giao cụ thể cho {pron} nhé."
+    if any(k in q for k in ["cách dùng", "sử dụng", "dùng sao"]):
+        return greet + f"{pron.capitalize()} đang hỏi cách dùng sản phẩm nào ạ? Em hướng dẫn chi tiết từng bước cho {pron} ngay."
+    return greet + f"Em cảm ơn {pron} đã nhắn tin ạ. {pron.capitalize()} cần em tư vấn sản phẩm nào, em hỗ trợ ngay cho {pron} nhé."
+
+
+def maybe_auto_reply(page, customer, body, when):
+    """Tự động trả lời khách mới nhắn (chỉ tin mới trong 10 phút, tránh trả lời tồn đọng)."""
+    if db.get_setting("auto_reply_enabled", "0") != "1":
+        return
+    if customer.get("blocked") or customer.get("opted_out") or customer.get("paused"):
+        return
+    now = db.now_utc()
+    if when and (now - when).total_seconds() > 600:
+        return
+    q = (body or "").lower()
+    if any(k in q for k in HANDOFF_KEYWORDS):
+        db.execute(
+            "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+            " VALUES(?,NULL,0,?,?, 'stopped',?)",
+            (customer["id"], "Khách cần nhân viên hỗ trợ trực tiếp: " + (body or "")[:200],
+             db.iso(now), db.iso(now)))
+        return
+    content = personalize_message(generate_auto_reply(customer, body), customer, 0)
+    dry_run = db.get_setting("dry_run", "1") == "1"
+    status, api_response = "success", ""
+    try:
+        if dry_run:
+            status = "dry_run"
+            api_response = "dry-run: trả lời tự động chỉ ghi log, không gửi thật"
+        else:
+            token = security.decrypt_secret(page["token_enc"])
+            client = PancakeClient(page["page_id"], token)
+            result = client.send_inbox_message(customer["conversation_id"], content)
+            api_response = json.dumps(result)[:500]
+    except Exception as e:
+        status, api_response = "failed", str(e)[:400]
+    db.execute(
+        "INSERT INTO messages(customer_id,sender,body,created_at) VALUES(?,'system',?,?)",
+        (customer["id"], content, db.iso(now)))
+    db.execute(
+        "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,api_response,created_at)"
+        " VALUES(?,NULL,0,?,?,?,?,?)",
+        (customer["id"], content, db.iso(now), status, api_response, db.iso(now)))
