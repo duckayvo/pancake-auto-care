@@ -867,6 +867,35 @@ def sync_page(page):
         if json.dumps(sorted(tag_names), ensure_ascii=False) != (existing.get("tags") or "[]"):
             db.execute("UPDATE customers SET tags=? WHERE id=?",
                        (json.dumps(sorted(tag_names), ensure_ascii=False), existing["id"]))
+        # Đồng bộ toàn bộ thông tin Pancake: SĐT, nhân viên phụ trách, ghi chú, sinh nhật
+        phones = conv.get("recent_phone_numbers") or []
+        phone = ""
+        if phones and isinstance(phones, list):
+            first = phones[0]
+            phone = str(first.get("phone_number") or first.get("number") or first) if isinstance(first, dict) else str(first)
+        assignees = conv.get("current_assign_users") or []
+        assignee = ", ".join(
+            str(a.get("name") or a.get("id") or "") for a in assignees if isinstance(a, dict))
+        pc = conv.get("page_customer") or {}
+        notes_raw = pc.get("notes") or []
+        notes = " | ".join(
+            str(n.get("message") or "") for n in notes_raw if isinstance(n, dict) and n.get("message"))
+        birthday = str(pc.get("birthday") or "")
+        updates = {}
+        if phone and phone != existing.get("phone"):
+            updates["phone"] = phone
+        if assignee != (existing.get("assignee") or ""):
+            updates["assignee"] = assignee
+            if assignee and not existing.get("salesperson"):
+                updates["salesperson"] = assignee.split(",")[0].strip()
+        if notes != (existing.get("notes") or ""):
+            updates["notes"] = notes
+        if birthday and birthday != existing.get("birthday"):
+            updates["birthday"] = birthday
+        if updates:
+            sets = ", ".join(f"{k}=?" for k in updates)
+            db.execute(f"UPDATE customers SET {sets} WHERE id=?",
+                       (*updates.values(), existing["id"]))
         # Đồng bộ tăng dần: hội thoại không thay đổi -> bỏ qua, không gọi API tin nhắn
         conv_hash = hashlib.sha256(json.dumps(conv, sort_keys=True, default=str).encode()).hexdigest()[:32]
         if existing.get("conv_hash") == conv_hash:

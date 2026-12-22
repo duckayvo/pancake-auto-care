@@ -837,7 +837,11 @@ async function openCustomer(id) {
       <dt>${t("conversation_id")}</dt><dd>${esc(c.conversation_id)}</dd>
       <dt>${t("col_page")}</dt><dd>${esc(c.page_name)} (${esc(t("mode_" + (c.page_mode || "sandbox")))})</dd>
       <dt>${t("col_product")}</dt><dd>${esc(c.product || "—")}</dd>
-      <dt>${t("col_salesperson")}</dt><dd>${esc(c.salesperson || "—")}</dd>
+      <dt>${t("col_salesperson")}</dt><dd>${esc(c.assignee || c.salesperson || "—")}</dd>
+      <dt>Số điện thoại</dt><dd>${c.phone ? `<a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : "—"}</dd>
+      <dt>Thẻ Pancake</dt><dd>${(() => { try { return JSON.parse(c.tags || "[]").join(", ") || "—"; } catch (e) { return "—"; } })()}</dd>
+      ${c.birthday ? `<dt>Sinh nhật</dt><dd>${esc(c.birthday)}</dd>` : ""}
+      ${c.notes ? `<dt>Ghi chú Pancake</dt><dd>${esc(c.notes)}</dd>` : ""}
       <dt>${t("col_last_customer")}</dt><dd>${fmtTime(c.last_customer_at)}</dd>
       <dt>${t("col_last_staff")}</dt><dd>${fmtTime(c.last_staff_at)}</dd>
       <dt>${t("window_expires")}</dt><dd>${fmtTime(c.window_expires_at)}</dd>
