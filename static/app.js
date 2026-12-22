@@ -742,6 +742,19 @@ const VIEWS = {
               ${t("last_sync")}: ${fmtTime(p.last_sync_at)}
               ${p.has_token ? `· Token: <code>${esc(p.token_masked)}</code>` : ""}</div>
             ${p.last_error ? `<div class="error-text">${esc(p.last_error)}</div>` : ""}
+            <div class="muted" style="margin-top:8px">${(() => {
+              let caps = {};
+              try { caps = JSON.parse(p.capabilities || "{}"); } catch (e) {}
+              const label = { read_conversations: "Đọc hội thoại", read_messages: "Đọc tin nhắn",
+                send_message: "Gửi tin nhắn", webhook: "Webhook", create_order: "Tạo đơn hàng" };
+              return Object.keys(label).map(k => {
+                const c = caps[k];
+                const state = k === "create_order" ? "Không hỗ trợ qua Pancake Inbox"
+                  : k === "webhook" ? "Cần HTTPS + Pancake Support"
+                  : c ? (c.ok ? "Đã kiểm chứng" : "Lỗi") : "Chưa kiểm chứng";
+                return `${label[k]}: <b>${state}</b>`;
+              }).join(" · ");
+            })()}</div>
           </div>
           <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
             ${can("pancake.manage") ? `${p.mode === "live" ? `

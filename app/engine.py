@@ -1051,9 +1051,25 @@ def sync_page(page):
                     "SELECT id FROM messages WHERE customer_id=? AND sender='system' AND body=?",
                     (existing["id"], body))
                 record_staff_message(existing["id"], body, ext_id, when, is_ours=bool(ours), image_url=image_url)
+    _set_capability(page["id"], "read_conversations", True)
+    _set_capability(page["id"], "read_messages", True)
     db.execute("UPDATE pages SET last_sync_at=?, status='connected', last_error='' WHERE id=?",
                (db.iso(now), page["id"]))
     return {"conversations": len(convs)}
+
+
+def _set_capability(page_id, key, value):
+    """Hồ sơ năng lực tích hợp: ghi nhận khả năng đã kiểm chứng thật."""
+    row = db.query_one("SELECT capabilities FROM pages WHERE id=?", (page_id,))
+    if not row:
+        return
+    try:
+        caps = json.loads(row.get("capabilities") or "{}")
+    except ValueError:
+        caps = {}
+    caps[key] = {"ok": bool(value), "at": db.iso(db.now_utc())}
+    db.execute("UPDATE pages SET capabilities=? WHERE id=?",
+               (json.dumps(caps, ensure_ascii=False), page_id))
 
 
 HANDOFF_KEYWORDS = ["khiếu nại", "phàn nàn", "lừa", "hoàn tiền", "trả hàng",

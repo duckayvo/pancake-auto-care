@@ -291,6 +291,8 @@ def init_db(seed=True):
         pcols = [r[1] for r in conn().execute("PRAGMA table_info(pages)").fetchall()]
         if "brand_id" not in pcols:
             conn().execute("ALTER TABLE pages ADD COLUMN brand_id INTEGER")
+        if "capabilities" not in pcols:
+            conn().execute("ALTER TABLE pages ADD COLUMN capabilities TEXT NOT NULL DEFAULT '{}'")
         mcols = [r[1] for r in conn().execute("PRAGMA table_info(messages)").fetchall()]
         if "image_url" not in mcols:
             conn().execute("ALTER TABLE messages ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")
