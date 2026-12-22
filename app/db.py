@@ -214,7 +214,7 @@ DEFAULT_SETTINGS = {
     "dry_run": "1",
     "update_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json",                         # mặc định chỉ ghi log, không gửi thật
     "timezone_offset_hours": "7",          # Asia/Ho_Chi_Minh
-    "messaging_window_hours": "24",        # cửa sổ nhắn tin tiêu chuẩn của Meta
+    "messaging_window_hours": "0",         # 0 = không giới hạn (chủ Page yêu cầu nhắn cả khách cũ); 24 = cửa sổ tiêu chuẩn Meta
     "poll_interval_seconds": "30",
     "care_all_customers": "1",              # chăm sóc mọi khách trừ khách đã chặn Page/từ chối nhận tin
     "ai_provider": "builtin",              # builtin | openai_compatible
@@ -287,6 +287,10 @@ def init_db(seed=True):
         conn().commit()
     # Nâng cấp: chu kỳ đồng bộ mặc định cũ 60s -> 30s để khách mới hiện nhanh hơn
     execute("UPDATE settings SET value='30' WHERE key='poll_interval_seconds' AND value='60'")
+    # Chủ Page yêu cầu nhắn cả khách cũ nhiều tháng: bỏ giới hạn cửa sổ 24h mặc định cũ
+    if query_one("SELECT key FROM settings WHERE key='window_unlimited_migrated'") is None:
+        execute("UPDATE settings SET value='0' WHERE key='messaging_window_hours' AND value='24'")
+        set_setting("window_unlimited_migrated", "1")
     for k, v in DEFAULT_SETTINGS.items():
         if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
             set_setting(k, v)

@@ -40,10 +40,13 @@ def local_now(now=None):
 
 
 def window_expires_at(customer):
+    hours = _window_hours()
+    if hours <= 0:
+        return None  # 0 = không giới hạn cửa sổ (chủ Page tự quyết, xem Cài đặt)
     last = db.parse_iso(customer.get("last_customer_at"))
     if not last:
         return None
-    return last + timedelta(hours=_window_hours())
+    return last + timedelta(hours=hours)
 
 
 def keywords(setting_key):

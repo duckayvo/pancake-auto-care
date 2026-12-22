@@ -581,7 +581,12 @@ const VIEWS = {
             <option value="0" ${s.care_all_customers === "0" ? "selected" : ""}>${t("care_all_off")}</option></select>
           <div class="form-grid">
             <div><label>${t("set_timezone")}</label><input id="set-tz" type="number" step="0.5" value="${esc(s.timezone_offset_hours)}"></div>
-            <div><label>${t("set_window")}</label><input id="set-window" type="number" value="${esc(s.messaging_window_hours)}"></div>
+            <div><label>${t("set_window")}</label><select id="set-window">
+              <option value="0" ${s.messaging_window_hours === "0" ? "selected" : ""}>${t("window_unlimited")}</option>
+              <option value="24" ${s.messaging_window_hours === "24" ? "selected" : ""}>24 ${t("hours_unit")} (Meta)</option>
+              <option value="168" ${s.messaging_window_hours === "168" ? "selected" : ""}>7 ${t("days_unit")}</option>
+              <option value="4320" ${s.messaging_window_hours === "4320" ? "selected" : ""}>6 ${t("months_unit")}</option>
+            </select></div>
             <div><label>${t("set_poll")}</label><input id="set-poll" type="number" min="15" value="${esc(s.poll_interval_seconds)}"></div>
             <div><label>${t("set_retention")}</label><input id="set-retention" type="number" value="${esc(s.data_retention_days)}"></div>
           </div>
