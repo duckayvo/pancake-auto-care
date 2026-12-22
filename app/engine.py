@@ -1,0 +1,622 @@
+"""Bộ máy chăm sóc tự động:
+- Nhận diện khách đủ điều kiện (đã được tư vấn, chưa phản hồi, chưa mua,
+  chưa từ chối, còn trong cửa sổ nhắn tin của Meta).
+- Lên lịch + gửi tin chăm sóc theo chiến dịch, kiểm tra lại điều kiện
+  NGAY TRƯỚC KHI GỬI.
+- Điều kiện dừng ngay lập tức: khách trả lời / đặt hàng / nhân viên tư vấn
+  tiếp / khách từ chối / hội thoại đã xử lý xong / hết cửa sổ nhắn tin.
+- Chống gửi trùng bằng idempotency key duy nhất cho mỗi (hội thoại, bước,
+  mốc tư vấn gốc); không bao giờ gửi 2 tin cùng lúc cho một hội thoại.
+- Sinh tin nhắn cá nhân hoá (bộ máy nội bộ + tuỳ chọn API AI tương thích OpenAI).
+"""
+import hashlib
+import json
+import re
+import urllib.request
+from datetime import timedelta
+
+from . import db, security
+from .pancake import PancakeClient, PancakeError
+
+TERMINAL_STATUSES = {"replied", "purchased", "stopped", "ineligible"}
+
+
+def _window_hours():
+    try:
+        return float(db.get_setting("messaging_window_hours", "24"))
+    except ValueError:
+        return 24.0
+
+
+def _tz_offset():
+    try:
+        return float(db.get_setting("timezone_offset_hours", "7"))
+    except ValueError:
+        return 7.0
+
+
+def local_now(now=None):
+    return (now or db.now_utc()) + timedelta(hours=_tz_offset())
+
+
+def window_expires_at(customer):
+    last = db.parse_iso(customer.get("last_customer_at"))
+    if not last:
+        return None
+    return last + timedelta(hours=_window_hours())
+
+
+def keywords(setting_key):
+    raw = db.get_setting(setting_key, "")
+    return [k.strip().lower() for k in raw.split(",") if k.strip()]
+
+
+def contains_keyword(text, setting_key):
+    t = (text or "").lower()
+    return any(k in t for k in keywords(setting_key))
+
+
+# ---------------------------------------------------------------- mẫu tin / AI
+def render_template(body, customer, page_name=""):
+    name = (customer.get("name") or "").strip()
+    short_name = name.split()[-1] if name else "anh/chị"
+    values = {
+        "customer_name": short_name,
+        "full_name": name or "anh/chị",
+        "product_name": (customer.get("product") or "").strip()
+        or "sản phẩm mình đang quan tâm",
+        "salesperson_name": (customer.get("salesperson") or "").strip() or "em",
+        "page_name": page_name or "shop",
+    }
+    out = body or ""
+    for k, v in values.items():
+        out = out.replace("{{" + k + "}}", v).replace("{" + k + "}", v)
+    out = re.sub(r"\{\{[^}]+\}\}", "", out)          # biến thiếu -> bỏ, không để vỡ câu
+    out = re.sub(r"\s+([,.!?])", r"\1", out)
+    out = re.sub(r" {2,}", " ", out).strip()
+    return out
+
+
+def detect_intent(messages):
+    text = " ".join(m["body"].lower() for m in messages if m["sender"] == "customer")
+    if any(k in text for k in ["giá", "bao nhiêu", "đắt", "rẻ", "khuyến mãi", "giảm"]):
+        return "price"
+    if any(k in text for k in ["ship", "giao", "vận chuyển", "phí"]):
+        return "shipping"
+    if any(k in text for k in ["cách dùng", "sử dụng", "dùng sao", "hướng dẫn"]):
+        return "usage"
+    if any(k in text for k in ["suy nghĩ", "cân nhắc", "để xem", "chưa chắc"]):
+        return "hesitation"
+    return "general"
+
+
+def generate_ai_message(customer, page_name="", style="friendly", step=1):
+    """Sinh tin chăm sóc cá nhân hoá tiếng Việt. Ưu tiên API AI nếu đã cấu hình,
+    lỗi/không có key thì dùng bộ máy nội bộ. Không bịa giảm giá/tồn kho."""
+    messages = db.query(
+        "SELECT sender,body,created_at FROM messages WHERE customer_id=? ORDER BY id",
+        (customer["id"],),
+    )
+    if db.get_setting("ai_provider") == "openai_compatible":
+        text = _generate_via_api(customer, page_name, style, step, messages)
+        if text:
+            return text
+    return _generate_builtin(customer, page_name, style, step, messages)
+
+
+def _generate_builtin(customer, page_name, style, step, messages):
+    name = (customer.get("name") or "").strip()
+    short = name.split()[-1] if name else "anh/chị"
+    product = (customer.get("product") or "").strip() or "sản phẩm mình đang quan tâm"
+    staff = (customer.get("salesperson") or "").strip()
+    page = page_name or "shop"
+    intent = detect_intent(messages)
+
+    greet = {
+        "friendly": f"Dạ em chào {short} ạ",
+        "professional": f"Kính chào {short}",
+        "sales": f"Dạ chào {short}",
+    }[style if style in ("friendly", "professional", "sales") else "friendly"]
+    intro = f", em là {staff} bên {page}" if staff and step == 1 else ""
+
+    focus = {
+        "price": f"về giá của {product}, nếu mình còn cân nhắc thì cứ nhắn em, em giải thích rõ để mình dễ so sánh và chọn đúng nhu cầu ạ",
+        "shipping": f"về giao hàng của {product}, mình cho em xin khu vực nhận hàng để em kiểm tra thời gian giao chính xác cho mình ạ",
+        "usage": f"về cách dùng {product}, em có thể hướng dẫn chi tiết từng bước để mình dùng đúng và hiệu quả nhất ạ",
+        "hesitation": f"em hiểu mình còn phân vân về {product}, mình cứ chia sẻ điều mình lo nhất, em giải đáp thẳng thắn cho mình ạ",
+        "general": f"lúc nãy mình đang xem {product}, không biết mình còn thắc mắc gì để em hỗ trợ thêm không ạ?",
+    }[intent]
+
+    if step >= 3:
+        closing = "Để tránh bị gián đoạn trao đổi, mình phản hồi giúp em khi tiện nhé. Em cảm ơn mình nhiều ạ."
+        return f"{greet}{intro}. Em nhắn lại lần cuối về {product} ạ. {closing}"
+    if step == 2:
+        return (f"{greet}{intro}. Em hỏi thăm lại mình một chút ạ, {focus}. "
+                "Mình cứ trả lời khi tiện nhé, em vẫn ở đây hỗ trợ mình.")
+    sentence = focus[0].upper() + focus[1:]
+    if not sentence.endswith(("?", ".", "!")):
+        sentence += "."
+    return f"{greet}{intro}. {sentence}"
+
+
+def _generate_via_api(customer, page_name, style, step, messages):
+    key = security.decrypt_secret(db.get_setting("ai_api_key_enc"))
+    if not key:
+        return None
+    base = db.get_setting("ai_base_url", "https://api.openai.com/v1").rstrip("/")
+    model = db.get_setting("ai_model", "gpt-4o-mini")
+    style_vi = {"friendly": "thân thiện như nhân viên tư vấn",
+                "professional": "chuyên nghiệp, lịch sự",
+                "sales": "hướng bán hàng nhưng không gây áp lực"}.get(style, "thân thiện")
+    convo = "\n".join(
+        f"{'Khách' if m['sender']=='customer' else 'Nhân viên'}: {m['body']}"
+        for m in messages[-8:]
+    )
+    prompt = (
+        "Bạn là nhân viên chăm sóc khách hàng của một shop Việt Nam. "
+        f"Hãy viết MỘT tin nhắn chăm sóc lần {step} bằng tiếng Việt tự nhiên, phong cách {style_vi}, "
+        "ngắn gọn 2-3 câu, cá nhân hoá theo hội thoại. Tuyệt đối không bịa giảm giá, "
+        "khuyến mãi, tồn kho hay cam kết hiệu quả. Chỉ trả về nội dung tin nhắn.\n"
+        f"Khách: {customer.get('name') or 'anh/chị'}; Sản phẩm: {customer.get('product') or 'chưa rõ'}; "
+        f"Page: {page_name}\nHội thoại gần nhất:\n{convo}"
+    )
+    payload = json.dumps({
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.7,
+        "max_tokens": 220,
+    }).encode()
+    req = urllib.request.Request(base + "/chat/completions", data=payload, method="POST")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("Authorization", "Bearer " + key)
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read().decode())
+        text = data["choices"][0]["message"]["content"].strip()
+        return text or None
+    except Exception:
+        return None  # rơi về bộ máy nội bộ, không chặn luồng gửi
+
+
+# ---------------------------------------------------------------- điều kiện
+def eligibility(customer, campaign=None, now=None, check_hours=True):
+    """Kiểm tra khách có được gửi tin chăm sóc ngay lúc này không.
+    Trả về (đủ_điều_kiện, mã_lý_do)."""
+    now = now or db.now_utc()
+    if customer.get("opted_out"):
+        return False, "opt_out"
+    if customer.get("excluded"):
+        return False, "excluded"
+    if customer.get("paused"):
+        return False, "paused"
+    if customer.get("resolved"):
+        return False, "resolved"
+    if customer.get("order_status") == "ordered":
+        return False, "purchased"
+    if customer.get("status") in TERMINAL_STATUSES:
+        return False, customer["status"]
+    if not customer.get("last_staff_at"):
+        return False, "no_consultation"
+    if customer.get("last_sender") == "customer":
+        return False, "customer_replied"
+    expires = window_expires_at(customer)
+    if expires and now >= expires:
+        return False, "window_expired"
+    if campaign:
+        if not campaign.get("active"):
+            return False, "campaign_inactive"
+        if customer.get("followups_sent", 0) >= campaign.get("max_followups", 3):
+            return False, "max_followups"
+        if check_hours and not _within_send_hours(campaign, now):
+            return False, "outside_send_hours"
+    return True, "ok"
+
+
+def _within_send_hours(campaign, now):
+    local = local_now(now)
+    try:
+        days = json.loads(campaign.get("work_days") or "[0,1,2,3,4,5,6]")
+    except ValueError:
+        days = list(range(7))
+    if local.weekday() not in days:
+        return False
+    def to_min(s):
+        try:
+            hh, mm = str(s).split(":")
+            return int(hh) * 60 + int(mm)
+        except Exception:
+            return 0
+    cur = local.hour * 60 + local.minute
+    return to_min(campaign.get("send_start", "07:00")) <= cur <= to_min(campaign.get("send_end", "22:00"))
+
+
+def idempotency_key(customer, step):
+    raw = f"{customer.get('page_ref')}:{customer.get('conversation_id')}:{step}:{customer.get('anchor_at')}"
+    return hashlib.sha256(raw.encode()).hexdigest()[:40]
+
+
+# ---------------------------------------------------------------- dừng / sự kiện
+def stop_sequence(customer_id, reason, new_status=None):
+    """Dừng ngay chuỗi chăm sóc: huỷ mọi lịch đang chờ + ghi lịch sử."""
+    now = db.iso(db.now_utc())
+    cust = db.query_one("SELECT * FROM customers WHERE id=?", (customer_id,))
+    if not cust:
+        return
+    db.execute(
+        "UPDATE scheduled SET status='cancelled', cancel_reason=? "
+        "WHERE customer_id=? AND status='pending'",
+        (reason, customer_id),
+    )
+    status = new_status or cust["status"]
+    db.execute(
+        "UPDATE customers SET status=?, stop_reason=?, next_followup_at=NULL, updated_at=? WHERE id=?",
+        (status, reason, now, customer_id),
+    )
+    db.execute(
+        "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,stop_reason,created_at)"
+        " VALUES(?,?,0,?,?, 'stopped',?,?)",
+        (customer_id, cust.get("campaign_id"), f"Đã dừng chăm sóc tự động: {reason}",
+         now, reason, now),
+    )
+
+
+def record_customer_message(customer_id, body, external_id=None, when=None):
+    """Khách nhắn tin mới -> dừng chăm sóc ngay; nhận diện từ chối/đặt hàng."""
+    when = when or db.now_utc()
+    cust = db.query_one("SELECT * FROM customers WHERE id=?", (customer_id,))
+    if not cust:
+        return
+    try:
+        db.execute(
+            "INSERT INTO messages(customer_id,sender,body,external_id,created_at) VALUES(?,?,?,?,?)",
+            (customer_id, "customer", body, external_id, db.iso(when)),
+        )
+    except Exception:
+        return  # sự kiện trùng (external_id đã có) -> bỏ qua
+    db.execute(
+        "UPDATE customers SET last_customer_at=?, last_sender='customer', updated_at=? WHERE id=?",
+        (db.iso(when), db.iso(when), customer_id),
+    )
+    if contains_keyword(body, "optout_keywords"):
+        db.execute("UPDATE customers SET opted_out=1 WHERE id=?", (customer_id,))
+        stop_sequence(customer_id, "opt_out", "stopped")
+    elif contains_keyword(body, "order_keywords"):
+        db.execute("UPDATE customers SET order_status='ordered' WHERE id=?", (customer_id,))
+        stop_sequence(customer_id, "purchased", "purchased")
+        db.execute(
+            "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+            " VALUES(?,?,0,'Khách đã chuyển đổi thành đơn hàng',?,'converted',?)",
+            (customer_id, cust.get("campaign_id"), db.iso(when), db.iso(when)),
+        )
+    else:
+        stop_sequence(customer_id, "customer_replied", "replied")
+        db.execute(
+            "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+            " VALUES(?,?,0,'Khách đã phản hồi sau tin chăm sóc',?,'replied',?)",
+            (customer_id, cust.get("campaign_id"), db.iso(when), db.iso(when)),
+        )
+
+
+def record_staff_message(customer_id, body, external_id=None, when=None, is_ours=False):
+    """Nhân viên nhắn tin. Nếu là nhân viên tư vấn tiếp (không phải tin tự động
+    của hệ thống) -> dừng chuỗi hiện tại và đặt lại mốc tư vấn mới."""
+    when = when or db.now_utc()
+    try:
+        db.execute(
+            "INSERT INTO messages(customer_id,sender,body,external_id,created_at) VALUES(?,?,?,?,?)",
+            (customer_id, "system" if is_ours else "staff", body, external_id, db.iso(when)),
+        )
+    except Exception:
+        return
+    if is_ours:
+        db.execute(
+            "UPDATE customers SET last_sender='system', updated_at=? WHERE id=?",
+            (db.iso(when), customer_id),
+        )
+        return
+    # Nhân viên chủ động tư vấn tiếp: huỷ lịch cũ, bắt đầu chu kỳ chờ mới
+    db.execute(
+        "UPDATE scheduled SET status='cancelled', cancel_reason='staff_resumed' "
+        "WHERE customer_id=? AND status='pending'",
+        (customer_id,),
+    )
+    db.execute(
+        "UPDATE customers SET last_staff_at=?, last_sender='staff', anchor_at=?, "
+        "followups_sent=0, status='waiting', stop_reason='', resolved=0, updated_at=? WHERE id=?",
+        (db.iso(when), db.iso(when), db.iso(when), customer_id),
+    )
+
+
+# ---------------------------------------------------------------- lên lịch
+def campaign_for(customer):
+    if customer.get("campaign_id"):
+        c = db.query_one("SELECT * FROM campaigns WHERE id=?", (customer["campaign_id"],))
+        if c:
+            return c
+    for c in db.query("SELECT * FROM campaigns WHERE active=1 ORDER BY id"):
+        try:
+            page_ids = json.loads(c.get("page_ids") or "[]")
+        except ValueError:
+            page_ids = []
+        if page_ids and customer.get("page_ref") not in page_ids:
+            continue
+        return c
+    return None
+
+
+def ensure_schedule(customer, campaign, now=None):
+    """Tạo lịch cho bước chăm sóc tiếp theo nếu chưa có (idempotent)."""
+    now = now or db.now_utc()
+    try:
+        steps = json.loads(campaign.get("steps") or "[]")
+    except ValueError:
+        steps = []
+    step_no = customer.get("followups_sent", 0) + 1
+    if step_no > len(steps) or step_no > campaign.get("max_followups", 3):
+        return None
+    anchor = db.parse_iso(customer.get("anchor_at")) or db.parse_iso(customer.get("last_staff_at"))
+    if not anchor:
+        return None
+    delay = float(steps[step_no - 1].get("delay_hours", 2))
+    when = anchor + timedelta(hours=delay)
+    # Bước 3: gửi trước khi hết cửa sổ nhắn tin, chừa ít nhất 30 phút
+    expires = window_expires_at(customer)
+    if expires and when >= expires:
+        when = expires - timedelta(minutes=30)
+    if when < now:
+        when = now  # đã quá hạn -> đến lịch ngay (vẫn kiểm tra điều kiện khi gửi)
+    key = idempotency_key(customer, step_no)
+    existing = db.query_one("SELECT * FROM scheduled WHERE idempotency_key=?", (key,))
+    if existing:
+        return existing
+    sid = db.execute(
+        "INSERT INTO scheduled(customer_id,campaign_id,step,scheduled_at,status,idempotency_key,created_at)"
+        " VALUES(?,?,?,?,'pending',?,?)",
+        (customer["id"], campaign["id"], step_no, db.iso(when), key, db.iso(now)),
+    )
+    db.execute(
+        "UPDATE customers SET next_followup_at=?, campaign_id=?, updated_at=? WHERE id=?",
+        (db.iso(when), campaign["id"], db.iso(now), customer["id"]),
+    )
+    return db.query_one("SELECT * FROM scheduled WHERE id=?", (sid,))
+
+
+def refresh_statuses(now=None):
+    """Cập nhật trạng thái chờ/đến lịch/hết cửa sổ + tạo lịch còn thiếu."""
+    now = now or db.now_utc()
+    customers = db.query(
+        "SELECT * FROM customers WHERE status NOT IN ('replied','purchased','stopped','ineligible')"
+    )
+    for cust in customers:
+        expires = window_expires_at(cust)
+        if expires and now >= expires and cust.get("last_sender") != "customer":
+            stop_sequence(cust["id"], "window_expired", "ineligible")
+            continue
+        campaign = campaign_for(cust)
+        if campaign and campaign.get("active"):
+            ok, _ = eligibility(cust, campaign, now, check_hours=False)
+            if ok:
+                ensure_schedule(cust, campaign, now)
+        cust = db.query_one("SELECT * FROM customers WHERE id=?", (cust["id"],))
+        nxt = db.parse_iso(cust.get("next_followup_at"))
+        if cust["status"] in ("waiting", "new_consulted", "due"):
+            new_status = "due" if (nxt and now >= nxt) else (
+                "new_consulted" if cust["status"] == "new_consulted" and nxt and (nxt - now) > timedelta(hours=1.5)
+                else "waiting")
+            if new_status != cust["status"]:
+                db.execute("UPDATE customers SET status=?, updated_at=? WHERE id=?",
+                           (new_status, db.iso(now), cust["id"]))
+
+
+# ---------------------------------------------------------------- gửi tin
+def send_followup(scheduled_row, now=None, manual=False):
+    """Gửi một tin chăm sóc đã đến lịch. Kiểm tra lại TOÀN BỘ điều kiện trước khi gửi."""
+    now = now or db.now_utc()
+    cust = db.query_one("SELECT * FROM customers WHERE id=?", (scheduled_row["customer_id"],))
+    campaign = db.query_one("SELECT * FROM campaigns WHERE id=?", (scheduled_row["campaign_id"],)) \
+        if scheduled_row.get("campaign_id") else campaign_for(cust)
+    page = db.query_one("SELECT * FROM pages WHERE id=?", (cust["page_ref"],)) if cust.get("page_ref") else None
+
+    # Chiếm quyền gửi (chống 2 tiến trình gửi trùng một lịch)
+    with db._lock:
+        cur = db.conn().execute(
+            "UPDATE scheduled SET status='sending' WHERE id=? AND status='pending'",
+            (scheduled_row["id"],),
+        )
+        db.conn().commit()
+        if cur.rowcount == 0:
+            return {"sent": False, "reason": "already_processed"}
+
+    ok, reason = eligibility(cust, campaign, now, check_hours=not manual)
+    if not ok:
+        # Ngoài giờ gửi -> hoãn, không huỷ
+        if reason == "outside_send_hours":
+            db.execute("UPDATE scheduled SET status='pending' WHERE id=?", (scheduled_row["id"],))
+            return {"sent": False, "reason": reason, "deferred": True}
+        db.execute(
+            "UPDATE scheduled SET status='cancelled', cancel_reason=? WHERE id=?",
+            (reason, scheduled_row["id"]),
+        )
+        if reason in ("window_expired",):
+            stop_sequence(cust["id"], reason, "ineligible")
+        elif reason in ("opt_out", "resolved"):
+            stop_sequence(cust["id"], reason, "stopped")
+        elif reason == "purchased":
+            stop_sequence(cust["id"], reason, "purchased")
+        elif reason == "customer_replied":
+            stop_sequence(cust["id"], reason, "replied")
+        return {"sent": False, "reason": reason}
+
+    # Soạn nội dung: AI hoặc mẫu tin của bước
+    step = scheduled_row["step"]
+    page_name = page["name"].replace(" (Sandbox)", "") if page else ""
+    if campaign and campaign.get("use_ai"):
+        content = generate_ai_message(cust, page_name, campaign.get("ai_style", "friendly"), step)
+    else:
+        content = ""
+        if campaign:
+            try:
+                steps = json.loads(campaign.get("steps") or "[]")
+                tpl_id = steps[step - 1].get("template_id") if step - 1 < len(steps) else None
+            except ValueError:
+                tpl_id = None
+            tpl = db.query_one("SELECT * FROM templates WHERE id=?", (tpl_id,)) if tpl_id else None
+            if tpl:
+                content = render_template(tpl["body"], cust, page_name)
+        if not content:
+            content = generate_ai_message(cust, page_name, "friendly", step)
+
+    is_live = bool(page and page.get("mode") == "live" and page.get("status") == "connected")
+    dry_run = db.get_setting("dry_run", "1") == "1"
+    api_response, fail_reason = "", ""
+    try:
+        if is_live and dry_run:
+            api_response = "dry-run: đã sinh tin và ghi log, không gửi thật (tắt trong Cài đặt khi sẵn sàng)"
+        elif is_live:
+            token = security.decrypt_secret(page["token_enc"])
+            client = PancakeClient(page["page_id"], token)
+            result = client.send_inbox_message(cust["conversation_id"], content)
+            api_response = json.dumps(result)[:500]
+        else:
+            api_response = "sandbox: simulated (không gửi thật)"
+    except PancakeError as e:
+        fail_reason = str(e)[:400]
+    except Exception as e:  # pragma: no cover
+        fail_reason = str(e)[:400]
+
+    if fail_reason:
+        retry = 0
+        db.execute("UPDATE scheduled SET status='failed', cancel_reason=? WHERE id=?",
+                   (fail_reason, scheduled_row["id"]))
+        db.execute(
+            "INSERT INTO history(customer_id,campaign_id,step,content,scheduled_at,sent_at,status,"
+            "api_response,fail_reason,retry_count,created_at) VALUES(?,?,?,?,?,?,'failed',?,?,?,?)",
+            (cust["id"], campaign["id"] if campaign else None, step, content,
+             scheduled_row["scheduled_at"], db.iso(now), api_response, fail_reason, retry, db.iso(now)),
+        )
+        # Lỗi nền tảng nghiêm trọng (hết cửa sổ/bị chặn) -> dừng chuỗi
+        if any(k in fail_reason.lower() for k in ["24", "window", "blocked", "permission", "policy"]):
+            stop_sequence(cust["id"], "platform_restriction", "ineligible")
+        return {"sent": False, "reason": "send_failed", "detail": fail_reason}
+
+    db.execute("UPDATE scheduled SET status='sent' WHERE id=?", (scheduled_row["id"],))
+    sent_count = cust.get("followups_sent", 0) + 1
+    new_status = {1: "sent1", 2: "sent2"}.get(sent_count, "sent3")
+    db.execute(
+        "UPDATE customers SET followups_sent=?, status=?, last_sender='system', updated_at=? WHERE id=?",
+        (sent_count, new_status, db.iso(now), cust["id"]),
+    )
+    db.execute(
+        "INSERT INTO messages(customer_id,sender,body,created_at) VALUES(?,?,?,?)",
+        (cust["id"], "system", content, db.iso(now)),
+    )
+    db.execute(
+        "INSERT INTO history(customer_id,campaign_id,step,content,scheduled_at,sent_at,status,"
+        "api_response,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+        (cust["id"], campaign["id"] if campaign else None, step, content,
+         scheduled_row["scheduled_at"], db.iso(now),
+         "dry_run" if (is_live and dry_run) else "success", api_response, db.iso(now)),
+    )
+    # Lên lịch bước tiếp theo nếu còn
+    cust = db.query_one("SELECT * FROM customers WHERE id=?", (cust["id"],))
+    if campaign:
+        nxt = ensure_schedule(cust, campaign, now)
+        if not nxt:
+            db.execute("UPDATE customers SET next_followup_at=NULL WHERE id=?", (cust["id"],))
+    return {"sent": True, "content": content, "live": is_live and not dry_run, "dry_run": bool(is_live and dry_run)}
+
+
+def run_tick(now=None):
+    """Một vòng kiểm tra: đồng bộ Page live, cập nhật trạng thái, gửi tin đến hạn."""
+    now = now or db.now_utc()
+    summary = {"synced_pages": 0, "sent": 0, "deferred": 0, "cancelled": 0, "errors": []}
+    for page in db.query("SELECT * FROM pages WHERE mode='live' AND status='connected'"):
+        try:
+            sync_page(page)
+            summary["synced_pages"] += 1
+        except Exception as e:
+            summary["errors"].append(f"{page['name']}: {e}")
+            db.execute("UPDATE pages SET status='error', last_error=? WHERE id=?",
+                       (str(e)[:400], page["id"]))
+    refresh_statuses(now)
+    due = db.query(
+        "SELECT * FROM scheduled WHERE status='pending' AND scheduled_at<=? ORDER BY scheduled_at",
+        (db.iso(now),),
+    )
+    sent_customers = set()
+    for row in due:
+        if row["customer_id"] in sent_customers:
+            continue  # không gửi 2 tin cùng lúc cho một hội thoại
+        result = send_followup(row, now)
+        if result.get("sent"):
+            summary["sent"] += 1
+            sent_customers.add(row["customer_id"])
+        elif result.get("deferred"):
+            summary["deferred"] += 1
+        else:
+            summary["cancelled"] += 1
+    return summary
+
+
+# ---------------------------------------------------------------- đồng bộ Pancake
+def sync_page(page):
+    """Đọc hội thoại từ Pancake (chỉ đọc) và cập nhật khách hàng/trạng thái.
+    Cấu trúc field theo OpenAPI spec chính thức; field thiếu thì bỏ qua an toàn."""
+    token = security.decrypt_secret(page["token_enc"])
+    if not token:
+        raise PancakeError("Chưa có Page Access Token")
+    client = PancakeClient(page["page_id"], token)
+    data = client.list_conversations()
+    convs = data.get("conversations", []) if isinstance(data, dict) else []
+    now = db.now_utc()
+    for conv in convs:
+        conv_id = str(conv.get("id") or conv.get("conversation_id") or "")
+        if not conv_id:
+            continue
+        customer_info = conv.get("customers") or [{}]
+        cust_info = customer_info[0] if customer_info else {}
+        name = cust_info.get("name") or conv.get("customer_name") or ""
+        psid = str(cust_info.get("fb_id") or cust_info.get("id") or "")
+        existing = db.query_one(
+            "SELECT * FROM customers WHERE page_ref=? AND conversation_id=?",
+            (page["id"], conv_id),
+        )
+        if not existing:
+            cid = db.execute(
+                "INSERT INTO customers(page_ref,conversation_id,psid,name,status,created_at,updated_at)"
+                " VALUES(?,?,?,?, 'new_consulted',?,?)",
+                (page["id"], conv_id, psid, name, db.iso(now), db.iso(now)),
+            )
+            existing = db.query_one("SELECT * FROM customers WHERE id=?", (cid,))
+        elif name and not existing.get("name"):
+            db.execute("UPDATE customers SET name=?, psid=? WHERE id=?",
+                       (name, psid, existing["id"]))
+        # Đọc tin nhắn để xác định người nhắn cuối + phát hiện khách trả lời
+        try:
+            msg_data = client.get_messages(conv_id)
+        except PancakeError:
+            continue
+        msgs = msg_data.get("messages", []) if isinstance(msg_data, dict) else []
+        for msg in msgs:
+            ext_id = str(msg.get("id") or "")
+            if not ext_id:
+                continue
+            if db.query_one("SELECT id FROM messages WHERE external_id=?", (ext_id,)):
+                continue
+            body = msg.get("message") or msg.get("original_message") or ""
+            inserted = msg.get("inserted_at") or msg.get("created_at")
+            when = db.parse_iso(inserted) or now
+            from_customer = bool(msg.get("from_customer")) or (
+                str((msg.get("from") or {}).get("id") or "") == psid and psid)
+            if from_customer:
+                record_customer_message(existing["id"], body, ext_id, when)
+            else:
+                # Tin do chính hệ thống gửi sẽ vọng lại từ Pancake: nhận diện
+                # theo nội dung để không hiểu nhầm là nhân viên tư vấn tiếp.
+                ours = db.query_one(
+                    "SELECT id FROM messages WHERE customer_id=? AND sender='system' AND body=?",
+                    (existing["id"], body))
+                record_staff_message(existing["id"], body, ext_id, when, is_ours=bool(ours))
+    db.execute("UPDATE pages SET last_sync_at=?, status='connected', last_error='' WHERE id=?",
+               (db.iso(now), page["id"]))
+    return {"conversations": len(convs)}

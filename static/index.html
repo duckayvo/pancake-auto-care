@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PANCAKE AUTO CARE — Tự động chăm sóc khách hàng</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div id="login-screen" class="login-screen hidden">
+  <div class="login-card">
+    <div class="logo-badge">PAC</div>
+    <h1>PANCAKE AUTO CARE</h1>
+    <p class="login-sub" data-i18n="login_sub">Tự động chăm sóc khách hàng chưa phản hồi trên Pancake Inbox</p>
+    <div id="login-form">
+      <label data-i18n="username">Tên đăng nhập</label>
+      <input id="login-username" autocomplete="username" value="admin">
+      <label data-i18n="password">Mật khẩu</label>
+      <input id="login-password" type="password" autocomplete="current-password">
+      <button id="login-btn" class="btn primary big" data-i18n="login">Đăng nhập</button>
+      <p class="hint"><span data-i18n="no_account">Chưa có tài khoản?</span>
+        <a href="#" id="show-register" data-i18n="register">Đăng ký tài khoản</a></p>
+    </div>
+    <div id="register-form" class="hidden">
+      <label data-i18n="display_name">Họ tên hiển thị</label>
+      <input id="reg-display-name" autocomplete="name">
+      <label data-i18n="username">Tên đăng nhập</label>
+      <input id="reg-username" autocomplete="username">
+      <label data-i18n="password">Mật khẩu</label>
+      <input id="reg-password" type="password" autocomplete="new-password">
+      <button id="register-btn" class="btn primary big" data-i18n="register">Đăng ký tài khoản</button>
+      <p class="hint" data-i18n="register_note">Tài khoản mới phải chờ quản trị viên duyệt và cấp quyền mới sử dụng được.</p>
+      <p class="hint"><span data-i18n="have_account">Đã có tài khoản?</span>
+        <a href="#" id="show-login" data-i18n="back_to_login">Đăng nhập</a></p>
+    </div>
+    <p id="login-error" class="error-text"></p>
+    <p id="login-success" style="color:var(--ok);font-weight:600"></p>
+    <p class="hint" data-i18n="login_hint">Lần đầu: admin / admin123 — hệ thống sẽ yêu cầu đổi mật khẩu ngay sau khi đăng nhập.</p>
+  </div>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo-badge small">PAC</div>
+      <div>
+        <div class="brand-name">PANCAKE</div>
+        <div class="brand-sub">AUTO CARE</div>
+      </div>
+    </div>
+    <nav id="main-nav"></nav>
+    <div class="sidebar-foot">
+      <div id="sandbox-banner" class="sandbox-banner hidden" data-i18n="sandbox_banner">Chế độ Sandbox — dữ liệu mô phỏng, không gửi tin thật</div>
+      <div class="user-box">
+        <div id="user-name"></div>
+        <div id="user-role" class="muted"></div>
+      </div>
+      <button id="logout-btn" class="btn ghost" data-i18n="logout">Đăng xuất</button>
+      <button id="shutdown-btn" class="btn ghost hidden" style="margin-top:8px" data-i18n="shutdown_app">Tắt ứng dụng</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <button id="menu-btn" class="btn icon-btn" aria-label="Menu">☰</button>
+        <h2 id="page-title"></h2>
+      </div>
+      <div class="topbar-actions">
+        <div class="notif-wrap">
+          <button id="notif-btn" class="btn icon-btn" aria-label="Thông báo">🔔
+            <span id="notif-badge" class="notif-badge hidden">0</span></button>
+          <div id="notif-panel" class="notif-panel hidden"></div>
+        </div>
+        <button id="engine-run-btn" class="btn" data-i18n="run_check_now">Chạy kiểm tra ngay</button>
+        <select id="lang-select" title="Language / Ngôn ngữ">
+          <option value="vi">Tiếng Việt</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+    </header>
+    <div id="must-change-banner" class="alert hidden">
+      <span data-i18n="must_change_pw">Bạn đang dùng mật khẩu mặc định. Hãy đổi mật khẩu ngay để bảo vệ tài khoản và token Pancake.</span>
+      <button class="btn small primary" onclick="go('settings')" data-i18n="change_now">Đổi ngay</button>
+    </div>
+    <section id="view"></section>
+  </main>
+</div>
+
+<div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
+<div id="drawer" class="drawer hidden"></div>
+<div id="modal" class="modal hidden"></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="/static/i18n.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{
+  "version": "2.1.0",
+  "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
+  "notes": "Bản 2.1.0: tự cập nhật trong app, dry-run mặc định, phân quyền tài khoản",
+  "files": [
+    {
+      "path": "VERSION",
+      "sha256": "c89b87c262e9d5ffd20e73aac74a1772adcc9f5a21682cc33adcf5086e5fef5c"
+    },
+    {
+      "path": "app/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "app/db.py",
+      "sha256": "cd7237e74a286d211d14eb6764fa87f2bb6fb1e4d32c30bb4ded8c5ce26b47ac"
+    },
+    {
+      "path": "app/engine.py",
+      "sha256": "9a2a72ae94302879d9fdfaee99749ca447aa48eabdb3d75d862c80b419181227"
+    },
+    {
+      "path": "app/pancake.py",
+      "sha256": "e0ba41bd9d13aaaf8f4f61d10c87149ea720b71b83516ac0491759b182db1284"
+    },
+    {
+      "path": "app/security.py",
+      "sha256": "d15f6ac3ebbf9d5278f4f69213c6f4500ac0c9b07a7962d1dd80007277312d13"
+    },
+    {
+      "path": "app/updater.py",
+      "sha256": "e2a15ade56f76e5b289a106a0df312db968fdb81d3a8bb141f56fced9dfe056f"
+    },
+    {
+      "path": "server.py",
+      "sha256": "6842b54364f9d6bf12ab511b65c0b1784e3505a937b8dd7c0a74c23ff02ae6f2"
+    },
+    {
+      "path": "static/app.js",
+      "sha256": "6c5d5c944df392bc76957727e705bfbef7f6870506e0073ffe212645b2bf8a79"
+    },
+    {
+      "path": "static/i18n.js",
+      "sha256": "59372b0ae9ab3095e529fb7610576a5bf20a8fb79a54c888e248571b48e9e79f"
+    },
+    {
+      "path": "static/index.html",
+      "sha256": "d2acb165bf4fd61220e292312c840e56960ba6360bd3a9595dfb4037ba59eb6e"
+    },
+    {
+      "path": "static/style.css",
+      "sha256": "90d49eaaad3fd884a2d357b7e0e48b895678ebceb19708e3b38718336634e432"
+    }
+  ]
+}

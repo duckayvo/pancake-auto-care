@@ -1,0 +1,435 @@
+"""Cơ sở dữ liệu SQLite (mặc định, chạy ngay không cần cài đặt).
+Khi triển khai quy mô lớn có thể chuyển sang PostgreSQL — schema giữ nguyên
+tên bảng/cột, xem DEPLOY.md. Mọi thời gian lưu dạng ISO-8601 UTC."""
+import json
+import os
+import sqlite3
+import threading
+from datetime import datetime, timedelta, timezone
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DB_PATH = os.environ.get("PANCAKE_AUTO_CARE_DB", os.path.join(BASE_DIR, "data.db"))
+
+_lock = threading.RLock()
+_conn = None
+
+
+def now_utc():
+    return datetime.now(timezone.utc)
+
+
+def iso(dt):
+    if dt is None:
+        return None
+    if isinstance(dt, str):
+        return dt
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_iso(s):
+    if not s:
+        return None
+    try:
+        return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError):
+        try:
+            return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        except ValueError:
+            return None
+
+
+def conn():
+    global _conn
+    if _conn is None:
+        _conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+        _conn.row_factory = sqlite3.Row
+        _conn.execute("PRAGMA journal_mode=WAL")
+        _conn.execute("PRAGMA synchronous=NORMAL")
+        _conn.execute("PRAGMA foreign_keys=ON")
+    return _conn
+
+
+def query(sql, params=()):
+    with _lock:
+        return [dict(r) for r in conn().execute(sql, params).fetchall()]
+
+
+def query_one(sql, params=()):
+    rows = query(sql, params)
+    return rows[0] if rows else None
+
+
+def execute(sql, params=()):
+    with _lock:
+        cur = conn().execute(sql, params)
+        conn().commit()
+        return cur.lastrowid
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  display_name TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'staff',          -- admin | staff
+  permissions TEXT NOT NULL DEFAULT '[]',      -- JSON danh sách quyền (admin = toàn quyền)
+  active INTEGER NOT NULL DEFAULT 1,           -- 0 = chờ duyệt / đã khoá
+  must_change_password INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions(
+  token TEXT PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS pages(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  page_id TEXT NOT NULL,                        -- Facebook Page ID trên Pancake
+  name TEXT NOT NULL,
+  token_enc TEXT NOT NULL DEFAULT '',           -- Page Access Token (đã mã hoá)
+  mode TEXT NOT NULL DEFAULT 'sandbox',         -- sandbox | live
+  status TEXT NOT NULL DEFAULT 'sandbox',       -- sandbox | connected | error | disconnected
+  last_error TEXT NOT NULL DEFAULT '',
+  last_sync_at TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS campaigns(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  page_ids TEXT NOT NULL DEFAULT '[]',          -- JSON: danh sách pages.id áp dụng (rỗng = tất cả)
+  customer_group TEXT NOT NULL DEFAULT 'all',   -- all | price | product | hesitation
+  steps TEXT NOT NULL DEFAULT '[]',             -- JSON: [{delay_hours, template_id}]
+  max_followups INTEGER NOT NULL DEFAULT 3,
+  send_start TEXT NOT NULL DEFAULT '07:00',
+  send_end TEXT NOT NULL DEFAULT '22:00',
+  work_days TEXT NOT NULL DEFAULT '[0,1,2,3,4,5,6]',  -- 0=Thứ 2 ... 6=Chủ nhật
+  ai_style TEXT NOT NULL DEFAULT 'friendly',    -- friendly | professional | sales
+  use_ai INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS templates(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'general',
+  style TEXT NOT NULL DEFAULT 'friendly',
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS customers(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  page_ref INTEGER REFERENCES pages(id),
+  conversation_id TEXT NOT NULL DEFAULT '',
+  psid TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT '',
+  product TEXT NOT NULL DEFAULT '',
+  salesperson TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'new_consulted',
+  -- new_consulted|waiting|due|sent1|sent2|sent3|replied|purchased|stopped|ineligible
+  last_customer_at TEXT,
+  last_staff_at TEXT,
+  last_sender TEXT NOT NULL DEFAULT '',         -- customer | staff | system
+  anchor_at TEXT,                               -- mốc tin tư vấn gốc để tính lịch chăm sóc
+  followups_sent INTEGER NOT NULL DEFAULT 0,
+  next_followup_at TEXT,
+  order_status TEXT NOT NULL DEFAULT 'none',    -- none | ordered
+  opted_out INTEGER NOT NULL DEFAULT 0,
+  paused INTEGER NOT NULL DEFAULT 0,
+  excluded INTEGER NOT NULL DEFAULT 0,
+  resolved INTEGER NOT NULL DEFAULT 0,
+  campaign_id INTEGER REFERENCES campaigns(id),
+  stop_reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(page_ref, conversation_id)
+);
+CREATE TABLE IF NOT EXISTS messages(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  sender TEXT NOT NULL,                         -- customer | staff | system
+  body TEXT NOT NULL,
+  external_id TEXT UNIQUE,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS scheduled(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  campaign_id INTEGER REFERENCES campaigns(id),
+  step INTEGER NOT NULL,
+  scheduled_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',       -- pending|sending|sent|cancelled|failed|skipped
+  idempotency_key TEXT UNIQUE NOT NULL,
+  cancel_reason TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS history(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER REFERENCES customers(id),
+  campaign_id INTEGER REFERENCES campaigns(id),
+  step INTEGER NOT NULL DEFAULT 0,
+  content TEXT NOT NULL DEFAULT '',
+  scheduled_at TEXT,
+  sent_at TEXT,
+  status TEXT NOT NULL,                         -- success|failed|pending|cancelled|stopped|replied|converted
+  api_response TEXT NOT NULL DEFAULT '',
+  fail_reason TEXT NOT NULL DEFAULT '',
+  stop_reason TEXT NOT NULL DEFAULT '',
+  retry_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS webhook_events(
+  event_id TEXT PRIMARY KEY,
+  received_at TEXT NOT NULL,
+  payload TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS settings(
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit_log(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER,
+  action TEXT NOT NULL,
+  detail TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+"""
+
+DEFAULT_SETTINGS = {
+    "language": "vi",
+    "dry_run": "1",
+    "update_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json",                         # mặc định chỉ ghi log, không gửi thật
+    "timezone_offset_hours": "7",          # Asia/Ho_Chi_Minh
+    "messaging_window_hours": "24",        # cửa sổ nhắn tin tiêu chuẩn của Meta
+    "poll_interval_seconds": "60",
+    "ai_provider": "builtin",              # builtin | openai_compatible
+    "ai_base_url": "https://api.openai.com/v1",
+    "ai_model": "gpt-4o-mini",
+    "ai_api_key_enc": "",
+    "webhook_secret_enc": "",
+    "data_retention_days": "365",
+    "optout_keywords": "dừng nhắn,không nhắn nữa,đừng nhắn,stop,unsubscribe,hủy đăng ký",
+    "order_keywords": "đặt hàng,chốt đơn,mình lấy,lấy 1,lấy một,order,cho mình đặt",
+}
+
+
+def get_setting(key, default=""):
+    row = query_one("SELECT value FROM settings WHERE key=?", (key,))
+    return row["value"] if row else default
+
+
+def set_setting(key, value):
+    execute(
+        "INSERT INTO settings(key,value) VALUES(?,?) "
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        (key, str(value)),
+    )
+
+
+def audit(user_id, action, detail=""):
+    execute(
+        "INSERT INTO audit_log(user_id,action,detail,created_at) VALUES(?,?,?,?)",
+        (user_id, action, detail[:500], iso(now_utc())),
+    )
+
+
+def init_db(seed=True):
+    with _lock:
+        conn().executescript(SCHEMA)
+        # Nâng cấp DB cũ: thêm cột phân quyền/kích hoạt nếu chưa có
+        cols = [r[1] for r in conn().execute("PRAGMA table_info(users)").fetchall()]
+        if "permissions" not in cols:
+            conn().execute("ALTER TABLE users ADD COLUMN permissions TEXT NOT NULL DEFAULT '[]'")
+        if "active" not in cols:
+            conn().execute("ALTER TABLE users ADD COLUMN active INTEGER NOT NULL DEFAULT 1")
+        conn().commit()
+    for k, v in DEFAULT_SETTINGS.items():
+        if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
+            set_setting(k, v)
+    if seed and query_one("SELECT id FROM users LIMIT 1") is None:
+        _seed()
+        with _lock:
+            conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+
+def _seed():
+    """Dữ liệu SANDBOX mô phỏng để chạy thử toàn bộ luồng. Ghi rõ là mô phỏng
+    trong giao diện; khi kết nối Pancake thật, dữ liệu live tách theo Page."""
+    from . import security
+
+    now = now_utc()
+    h = timedelta(hours=1)
+    m = timedelta(minutes=1)
+
+    execute(
+        "INSERT INTO users(username,password_hash,display_name,role,must_change_password,created_at)"
+        " VALUES(?,?,?,?,1,?)",
+        ("admin", security.hash_password("admin123"), "Quản trị viên", "admin", iso(now)),
+    )
+    execute(
+        "INSERT INTO users(username,password_hash,display_name,role,permissions,active,"
+        "must_change_password,created_at) VALUES(?,?,?,?,?,1,1,?)",
+        ("nhanvien", security.hash_password("nhanvien123"), "Nhân viên tư vấn", "staff",
+         json.dumps(["dashboard.view", "customers.view", "customers.manage",
+                     "automation.view", "templates.view", "schedule.view",
+                     "history.view"]), iso(now)),
+    )
+
+    page_id = execute(
+        "INSERT INTO pages(page_id,name,token_enc,mode,status,created_at) VALUES(?,?,?,?,?,?)",
+        ("sandbox-gm", "G&M Cosmetics (Sandbox)", "", "sandbox", "sandbox", iso(now)),
+    )
+    page2_id = execute(
+        "INSERT INTO pages(page_id,name,token_enc,mode,status,created_at) VALUES(?,?,?,?,?,?)",
+        ("sandbox-hoa-anh", "Hoa Anh (Sandbox)", "", "sandbox", "sandbox", iso(now)),
+    )
+
+    templates = [
+        ("Chăm sóc lần đầu", "initial", "friendly",
+         "Dạ em chào {{customer_name}}, em là {{salesperson_name}} bên {{page_name}} ạ. "
+         "Lúc nãy mình đang xem {{product_name}}, không biết mình còn thắc mắc gì để em hỗ trợ thêm không ạ?"),
+        ("Hỏi giá chưa chốt", "price", "friendly",
+         "Dạ {{customer_name}} ơi, về {{product_name}} nếu mình còn cân nhắc về giá hay cách dùng thì cứ nhắn em nhé, "
+         "em tư vấn kỹ để mình chọn đúng nhu cầu ạ."),
+        ("Tư vấn sản phẩm", "product", "professional",
+         "Kính chào {{customer_name}}, {{page_name}} xin phép hỏi thăm mình đã có thêm thông tin cần thiết về "
+         "{{product_name}} chưa ạ? Đội ngũ tư vấn luôn sẵn sàng hỗ trợ mình."),
+        ("Khách còn phân vân", "hesitation", "friendly",
+         "Dạ em hiểu mình còn phân vân về {{product_name}} ạ. Mình cứ chia sẻ điều mình đang lo nhất, "
+         "em sẽ giải đáp thẳng thắn để mình dễ quyết định hơn nhé."),
+        ("Khách ngừng phản hồi", "no_response", "friendly",
+         "Dạ {{customer_name}} ơi, em nhắn lại để mình không bị trôi thông tin về {{product_name}} ạ. "
+         "Khi nào tiện mình cứ trả lời em nhé, em vẫn ở đây hỗ trợ mình."),
+        ("Kích hoạt lại", "reengagement", "sales",
+         "Dạ chào {{customer_name}}, {{page_name}} vẫn giữ thông tin tư vấn {{product_name}} cho mình ạ. "
+         "Mình muốn em hỗ trợ chốt đơn luôn hay tư vấn thêm trước ạ?"),
+        ("Sắp hết cửa sổ nhắn tin", "window_closing", "professional",
+         "Dạ {{customer_name}}, để tránh bị gián đoạn trao đổi về {{product_name}}, mình phản hồi giúp em khi tiện nhé. "
+         "Em cảm ơn mình nhiều ạ."),
+    ]
+    tpl_ids = {}
+    for name, cat, style, body in templates:
+        tpl_ids[cat] = execute(
+            "INSERT INTO templates(name,category,style,body,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+            (name, cat, style, body, iso(now), iso(now)),
+        )
+
+    steps = [
+        {"delay_hours": 2, "template_id": tpl_ids["initial"]},
+        {"delay_hours": 12, "template_id": tpl_ids["hesitation"]},
+        {"delay_hours": 20, "template_id": tpl_ids["window_closing"]},
+    ]
+    campaign_id = execute(
+        "INSERT INTO campaigns(name,page_ids,customer_group,steps,max_followups,send_start,send_end,"
+        "work_days,ai_style,use_ai,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,1,?)",
+        ("Chăm sóc khách chưa phản hồi", json.dumps([page_id, page2_id]), "all",
+         json.dumps(steps), 3, "07:00", "22:00", "[0,1,2,3,4,5,6]", "friendly", 0, iso(now)),
+    )
+    execute(
+        "INSERT INTO campaigns(name,page_ids,customer_group,steps,max_followups,send_start,send_end,"
+        "work_days,ai_style,use_ai,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,0,?)",
+        ("Chăm sóc khách hỏi giá (AI)", json.dumps([page_id]), "price",
+         json.dumps([{"delay_hours": 1, "template_id": tpl_ids["price"]},
+                     {"delay_hours": 8, "template_id": tpl_ids["reengagement"]}]),
+         2, "08:00", "21:30", "[0,1,2,3,4,5]", "sales", 1, iso(now)),
+    )
+
+    # (tên, sản phẩm, nhân viên, trạng thái, giờ khách nhắn cuối, giờ nhân viên nhắn cuối,
+    #  số lần đã chăm sóc, lịch chăm sóc tiếp theo (giờ từ bây giờ, None nếu không), page)
+    customers = [
+        ("Nguyễn Thu Hằng", "Son dưỡng P'URE Papaya Lips 10g", "Minh Đức", "due", -3.5, -3, 0, -0.05, page_id),
+        ("Trần Văn Nam", "Kem tay Lanolin Hand Cream", "Minh Đức", "due", -2.6, -2.2, 0, 0.03, page_id),
+        ("Phạm Ngọc Anh", "Sữa rửa mặt Tea Tree Cleanser", "Thu Trang", "waiting", -1.2, -0.8, 0, 1.2, page_id),
+        ("Lê Hoàng Yến", "Son dưỡng P'URE Papaya Lips 10g", "Thu Trang", "waiting", -0.4, -0.25, 0, 1.75, page_id),
+        ("Vũ Thị Mai", "Kem tay Lanolin Hand Cream", "Minh Đức", "sent1", -5, -4.5, 1, 7.5, page_id),
+        ("Đỗ Quốc Bảo", "Sữa rửa mặt Goat Milk Cleanser", "Minh Đức", "sent2", -14, -13.5, 2, 6, page_id),
+        ("Hoàng Phương Linh", "Son dưỡng P'URE Papaya Lips 10g", "Thu Trang", "replied", -0.2, -3, 1, None, page_id),
+        ("Bùi Thanh Tùng", "Set quà Tết Hoa Anh HA10", "Minh Đức", "purchased", -6, -5.5, 1, None, page2_id),
+        ("Ngô Khánh Vy", "Kem tay Lanolin Hand Cream", "Thu Trang", "stopped", -4, -3.8, 0, None, page_id),
+        ("Đặng Minh Quân", "Sữa rửa mặt Tea Tree Cleanser", "Minh Đức", "ineligible", -30, -29, 0, None, page_id),
+        ("Trịnh Thu Hà", "Set quà Tết Hoa Anh HA15", "Thu Trang", "new_consulted", -0.15, -0.05, 0, 1.95, page2_id),
+        ("Lý Gia Huy", "Son dưỡng P'URE Papaya Lips 10g", "Minh Đức", "waiting", -1.8, -1.5, 0, 0.5, page_id),
+    ]
+    conv_msgs = {
+        "price": [("customer", "Sản phẩm này giá bao nhiêu vậy shop?"),
+                  ("staff", "Dạ em chào anh/chị, em gửi mình thông tin và giá chi tiết của sản phẩm ạ. Mình đang quan tâm dùng cho nhu cầu nào để em tư vấn đúng nhất ạ?")],
+        "general": [("customer", "Shop tư vấn giúp mình sản phẩm này với ạ"),
+                    ("staff", "Dạ em chào anh/chị, em tư vấn chi tiết cho mình ngay đây ạ. Da mình thuộc loại da nào để em hướng dẫn cách dùng phù hợp nhất ạ?")],
+    }
+    cust_ids = []
+    for i, (name, product, staff, status, cust_h, staff_h, sent, next_h, pref) in enumerate(customers):
+        last_cust = now + cust_h * h
+        last_staff = now + staff_h * h
+        anchor = last_staff
+        nxt = (now + next_h * h) if next_h is not None else None
+        opted = 1 if status == "stopped" else 0
+        order = "ordered" if status == "purchased" else "none"
+        last_sender = "customer" if status == "replied" else "staff"
+        stop_reason = "opt_out" if status == "stopped" else (
+            "window_expired" if status == "ineligible" else "")
+        cid = execute(
+            "INSERT INTO customers(page_ref,conversation_id,psid,name,product,salesperson,status,"
+            "last_customer_at,last_staff_at,last_sender,anchor_at,followups_sent,next_followup_at,"
+            "order_status,opted_out,campaign_id,stop_reason,created_at,updated_at)"
+            " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (pref, f"sandbox-conv-{i+1}", f"sandbox-psid-{i+1}", name, product, staff, status,
+             iso(last_cust), iso(last_staff), last_sender, iso(anchor), sent,
+             iso(nxt) if nxt else None, order, opted, campaign_id, stop_reason, iso(now), iso(now)),
+        )
+        cust_ids.append(cid)
+        msgs = conv_msgs["price" if i % 2 == 0 else "general"]
+        t = last_cust - 10 * m
+        for sender, body in msgs:
+            execute("INSERT INTO messages(customer_id,sender,body,created_at) VALUES(?,?,?,?)",
+                    (cid, sender, body, iso(t)))
+            t += 5 * m
+        if sent >= 1:
+            execute("INSERT INTO messages(customer_id,sender,body,created_at) VALUES(?,?,?,?)",
+                    (cid, "system",
+                     f"Dạ em chào {name.split()[-1]}, lúc nãy mình đang xem {product}, "
+                     "không biết mình còn thắc mắc gì để em hỗ trợ thêm không ạ?",
+                     iso(last_staff + 2 * h)))
+        if status == "replied":
+            execute("INSERT INTO messages(customer_id,sender,body,created_at) VALUES(?,?,?,?)",
+                    (cid, "customer", "Dạ mình xem rồi, để mình cân nhắc thêm chút nhé shop",
+                     iso(last_cust)))
+        if nxt and status in ("waiting", "due", "sent1", "sent2", "new_consulted"):
+            step = sent + 1
+            execute(
+                "INSERT INTO scheduled(customer_id,campaign_id,step,scheduled_at,status,idempotency_key,created_at)"
+                " VALUES(?,?,?,?,'pending',?,?)",
+                (cid, campaign_id, step, iso(nxt), f"seed-{cid}-{step}", iso(now)),
+            )
+
+    # Lịch sử 7 ngày qua để biểu đồ có dữ liệu mô phỏng
+    import random
+    rng = random.Random(42)
+    for day in range(6, -1, -1):
+        base = now - day * timedelta(days=1)
+        n_sent = rng.randint(4, 11)
+        for j in range(n_sent):
+            cid = cust_ids[rng.randrange(len(cust_ids))]
+            sent_at = base - rng.randint(1, 10) * h
+            execute(
+                "INSERT INTO history(customer_id,campaign_id,step,content,scheduled_at,sent_at,status,"
+                "api_response,created_at) VALUES(?,?,?,?,?,?, 'success',?,?)",
+                (cid, campaign_id, rng.randint(1, 2),
+                 "[Sandbox] Tin nhắn chăm sóc tự động (dữ liệu mô phỏng)",
+                 iso(sent_at), iso(sent_at), "sandbox: simulated", iso(sent_at)),
+            )
+            if rng.random() < 0.45:
+                execute(
+                    "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+                    " VALUES(?,?,0,'Khách đã phản hồi sau tin chăm sóc',?,'replied',?)",
+                    (cid, campaign_id, iso(sent_at + 30 * m), iso(sent_at + 30 * m)),
+                )
+            if rng.random() < 0.18:
+                execute(
+                    "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+                    " VALUES(?,?,0,'Khách đã chuyển đổi thành đơn hàng',?,'converted',?)",
+                    (cid, campaign_id, iso(sent_at + 2 * h), iso(sent_at + 2 * h)),
+                )
+    audit(None, "seed_sandbox", "Khởi tạo dữ liệu sandbox mô phỏng")

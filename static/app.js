@@ -1,0 +1,1046 @@
+/* PANCAKE AUTO CARE — giao diện quản trị (SPA, không cần build). */
+"use strict";
+let ME = null;
+let VIEW = "dashboard";
+let CACHE = { pages: [], campaigns: [], templates: [] };
+
+const NAV = [
+  ["dashboard", "▦"], ["customers", "👥"], ["automation", "⚙"], ["campaigns", "🎯"],
+  ["templates", "✉"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
+  ["pancake", "🔗"], ["users", "👤"], ["settings", "🛠"],
+];
+const VIEW_PERM = {
+  dashboard: "dashboard.view", customers: "customers.view",
+  automation: "automation.view", campaigns: "campaigns.view",
+  templates: "templates.view", schedule: "schedule.view",
+  history: "history.view", reports: "reports.view",
+  pancake: "pancake.view", users: "users.manage", settings: "settings.view",
+};
+function can(perm) {
+  return !!(ME && ME.permissions && ME.permissions.includes(perm));
+}
+function allowedViews() {
+  return NAV.map(n => n[0]).filter(v => can(VIEW_PERM[v]));
+}
+const STATUSES = ["new_consulted", "waiting", "due", "sent1", "sent2", "sent3",
+  "replied", "purchased", "stopped", "ineligible"];
+
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    method: opts.method || "GET",
+    headers: { "Content-Type": "application/json" },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+  return data;
+}
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  setTimeout(() => el.classList.add("hidden"), 3600);
+}
+function fmtTime(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (isNaN(d)) return iso;
+  return d.toLocaleString(LANG === "vi" ? "vi-VN" : "en-GB",
+    { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+function statusBadge(st) {
+  const cls = { new_consulted: "b-new", waiting: "b-waiting", due: "b-due",
+    sent1: "b-sent", sent2: "b-sent", sent3: "b-sent", replied: "b-replied",
+    purchased: "b-purchased", stopped: "b-stopped", ineligible: "b-ineligible" }[st] || "b-waiting";
+  return `<span class="badge ${cls}">${esc(t("st_" + st))}</span>`;
+}
+function historyBadge(st) {
+  return `<span class="badge b-${esc(st)}">${esc(t("hs_" + st))}</span>`;
+}
+function reasonText(code) {
+  if (!code) return "—";
+  return t("reason_" + code) !== "reason_" + code ? t("reason_" + code) : code;
+}
+
+/* ------------------------------------------------------------------ khởi động */
+async function boot() {
+  applyI18n();
+  $("#lang-select").value = LANG;
+  $("#lang-select").onchange = e => {
+    LANG = e.target.value;
+    localStorage.setItem("pac_lang", LANG);
+    applyI18n(); renderNav(); go(VIEW);
+  };
+  $("#login-btn").onclick = login;
+  $("#login-password").onkeydown = e => { if (e.key === "Enter") login(); };
+  $("#show-register").onclick = e => { e.preventDefault();
+    $("#login-form").classList.add("hidden");
+    $("#register-form").classList.remove("hidden"); };
+  $("#show-login").onclick = e => { e.preventDefault();
+    $("#register-form").classList.add("hidden");
+    $("#login-form").classList.remove("hidden"); };
+  $("#register-btn").onclick = register;
+  $("#logout-btn").onclick = async () => { await api("/api/logout", { method: "POST" }); location.reload(); };
+  $("#shutdown-btn").onclick = async () => {
+    if (!confirm(t("shutdown_confirm"))) return;
+    try { await api("/api/shutdown", { method: "POST" }); } catch (e) { /* máy chủ tắt ngay */ }
+    document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif">
+      <div style="text-align:center"><h2>PANCAKE AUTO CARE</h2><p>${esc(t("shutdown_done"))}</p></div></div>`;
+  };
+  $("#engine-run-btn").onclick = async () => {
+    try {
+      const r = await api("/api/engine/run", { method: "POST" });
+      toast(t("engine_done").replace("{sent}", r.summary.sent)
+        .replace("{deferred}", r.summary.deferred).replace("{cancelled}", r.summary.cancelled));
+      go(VIEW);
+    } catch (e) { toast(e.message); }
+  };
+  $("#menu-btn").onclick = () => {
+    document.querySelector(".sidebar").classList.toggle("open");
+    $("#sidebar-overlay").classList.toggle("hidden");
+  };
+  $("#sidebar-overlay").onclick = closeSidebar;
+  $("#notif-btn").onclick = toggleNotifications;
+  document.addEventListener("click", e => {
+    if (!e.target.closest(".notif-wrap")) $("#notif-panel").classList.add("hidden");
+  });
+  try {
+    const me = await api("/api/me");
+    ME = me.user;
+    enterApp();
+  } catch {
+    $("#login-screen").classList.remove("hidden");
+  }
+}
+async function register() {
+  $("#login-error").textContent = "";
+  $("#login-success").textContent = "";
+  try {
+    const r = await api("/api/register", { method: "POST", body: {
+      username: $("#reg-username").value.trim(),
+      display_name: $("#reg-display-name").value.trim(),
+      password: $("#reg-password").value } });
+    $("#login-success").textContent = r.message;
+    $("#register-form").classList.add("hidden");
+    $("#login-form").classList.remove("hidden");
+    $("#login-username").value = $("#reg-username").value.trim();
+  } catch (e) { $("#login-error").textContent = e.message; }
+}
+async function login() {
+  $("#login-error").textContent = "";
+  try {
+    const r = await api("/api/login", { method: "POST", body: {
+      username: $("#login-username").value.trim(),
+      password: $("#login-password").value } });
+    ME = r.user;
+    enterApp();
+  } catch (e) { $("#login-error").textContent = e.message; }
+}
+async function enterApp() {
+  $("#login-screen").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+  try {
+    const r = await api("/api/me");
+    ME = r.user;
+    if (r.desktop && ME.role === "admin") $("#shutdown-btn").classList.remove("hidden");
+  } catch (e) { /* giữ thông tin từ đăng nhập */ }
+  $("#user-name").textContent = ME.display_name;
+  $("#user-role").textContent = t("role_" + ME.role);
+  $("#must-change-banner").classList.toggle("hidden", !ME.must_change_password);
+  $("#engine-run-btn").classList.toggle("hidden", !can("engine.run"));
+  renderNav();
+  loadNotifications();
+  if (!window._notifTimer) window._notifTimer = setInterval(loadNotifications, 60000);
+  const views = allowedViews();
+  go(views.includes("dashboard") ? "dashboard" : (views[0] || "dashboard"));
+}
+function renderNav() {
+  $("#main-nav").innerHTML = NAV.filter(([key]) => can(VIEW_PERM[key]))
+    .map(([key, ico]) =>
+    `<button class="nav-item ${VIEW === key ? "active" : ""}" onclick="go('${key}')">
+       <span class="ico">${ico}</span><span class="lbl">${esc(t("nav_" + key))}</span></button>`).join("");
+}
+async function refreshCache() {
+  const safe = (promise, key) => promise.then(r => r[key]).catch(() => []);
+  const [pages, campaigns, templates] = await Promise.all([
+    safe(api("/api/pages"), "pages"),
+    safe(api("/api/campaigns"), "campaigns"),
+    safe(api("/api/templates"), "templates")]);
+  CACHE = { pages, campaigns, templates };
+  const hasSandbox = CACHE.pages.some(x => x.mode === "sandbox");
+  const hasLive = CACHE.pages.some(x => x.mode === "live" && x.status === "connected");
+  $("#sandbox-banner").classList.toggle("hidden", !(hasSandbox && !hasLive));
+}
+async function go(view) {
+  VIEW = view;
+  closeSidebar();
+  renderNav();
+  $("#page-title").textContent = t("nav_" + view);
+  $("#drawer").classList.add("hidden");
+  const el = $("#view");
+  if (!can(VIEW_PERM[view])) {
+    el.innerHTML = `<div class="card empty">${esc(t("no_permission_view"))}</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="card empty">…</div>`;
+  try {
+    await refreshCache();
+    await VIEWS[view](el);
+  } catch (e) {
+    el.innerHTML = `<div class="card empty">${esc(e.message)}</div>`;
+  }
+}
+
+/* ------------------------------------------------------------------ biểu đồ */
+function barChartDaily(daily) {
+  const max = Math.max(1, ...daily.map(d => Math.max(d.sent, d.replied, d.converted)));
+  const W = 720, H = 230, pad = 34, bw = (W - pad * 2) / daily.length;
+  let bars = "";
+  daily.forEach((d, i) => {
+    const x = pad + i * bw;
+    const series = [[d.sent, "#0e7c7b", 0], [d.replied, "#2b50aa", 1], [d.converted, "#1e7d46", 2]];
+    series.forEach(([v, color, j]) => {
+      const h = (v / max) * (H - 60);
+      bars += `<rect x="${x + 4 + j * (bw / 3.4)}" y="${H - 34 - h}" width="${bw / 3.8}" height="${h}" rx="3" fill="${color}"><title>${v}</title></rect>`;
+    });
+    bars += `<text x="${x + bw / 2}" y="${H - 14}" text-anchor="middle" font-size="11" fill="#6b7a88">${d.date.slice(8)}/${d.date.slice(5, 7)}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${bars}</svg>
+    <div class="chart-legend">
+      <span><span class="dot" style="background:#0e7c7b"></span>${t("legend_sent")}</span>
+      <span><span class="dot" style="background:#2b50aa"></span>${t("legend_replied")}</span>
+      <span><span class="dot" style="background:#1e7d46"></span>${t("legend_converted")}</span>
+    </div>`;
+}
+function donutStatus(dist) {
+  const colors = { new_consulted: "#0e7c7b", waiting: "#8aa5b8", due: "#e0a100",
+    sent1: "#2b50aa", sent2: "#5b7fd4", sent3: "#93a9e0", replied: "#1e7d46",
+    purchased: "#146c36", stopped: "#c0392b", ineligible: "#9aa5ad" };
+  const total = dist.reduce((s, d) => s + d.n, 0) || 1;
+  let acc = 0, paths = "";
+  const R = 74, C = 2 * Math.PI * R;
+  dist.forEach(d => {
+    const frac = d.n / total;
+    paths += `<circle cx="95" cy="95" r="${R}" fill="none" stroke="${colors[d.status] || "#ccc"}"
+      stroke-width="26" stroke-dasharray="${frac * C} ${C}" stroke-dashoffset="${-acc * C}"
+      transform="rotate(-90 95 95)"><title>${esc(t("st_" + d.status))}: ${d.n}</title></circle>`;
+    acc += frac;
+  });
+  const legend = dist.map(d =>
+    `<div><span class="dot" style="background:${colors[d.status] || "#ccc"}"></span>
+     ${esc(t("st_" + d.status))}: <b>${d.n}</b></div>`).join("");
+  return `<div class="donut-wrap"><svg viewBox="0 0 190 190" width="190" height="190">${paths}
+    <text x="95" y="90" text-anchor="middle" font-size="26" font-weight="700">${total}</text>
+    <text x="95" y="112" text-anchor="middle" font-size="11" fill="#6b7a88">${esc(t("kpi_total"))}</text></svg>
+    <div style="font-size:13.5px;line-height:1.9">${legend}</div></div>`;
+}
+function barRows(rows, labelKey, valueKey, color) {
+  const max = Math.max(1, ...rows.map(r => r[valueKey] || 0));
+  if (!rows.length) return `<div class="empty">${t("empty_data")}</div>`;
+  return rows.map(r => `<div class="bar-row"><div>${esc(r[labelKey] || "—")}</div>
+    <div class="bar-track"><div class="bar-fill" style="width:${100 * (r[valueKey] || 0) / max}%;background:${color || "#0e7c7b"}"></div></div>
+    <div><b>${r[valueKey] || 0}</b></div></div>`).join("");
+}
+
+/* ------------------------------------------------------------------ các màn hình */
+const VIEWS = {
+  async dashboard(el) {
+    const days = el.dataset.days || 7;
+    const pageId = el.dataset.page || "";
+    const d = await api(`/api/dashboard?days=${days}${pageId ? "&page_id=" + pageId : ""}`);
+    const k = d.kpi;
+    const kpi = (label, value, sub, hl) => `<div class="kpi ${hl ? "highlight" : ""}">
+      <div class="kpi-label">${esc(label)}</div><div class="kpi-value">${value}</div>
+      <div class="kpi-sub">${esc(sub || "")}</div></div>`;
+    el.innerHTML = `
+      <div class="toolbar">
+        <select id="dash-days">
+          <option value="7" ${days == 7 ? "selected" : ""}>${t("days_7")}</option>
+          <option value="30" ${days == 30 ? "selected" : ""}>${t("days_30")}</option>
+          <option value="90" ${days == 90 ? "selected" : ""}>${t("days_90")}</option>
+        </select>
+        <select id="dash-page"><option value="">${t("all_pages")}</option>
+          ${CACHE.pages.map(p => `<option value="${p.id}" ${pageId == p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="kpi-grid">
+        ${kpi(t("kpi_total"), k.total)}
+        ${kpi(t("kpi_waiting"), k.waiting)}
+        ${kpi(t("kpi_due"), k.due, "", k.due > 0)}
+        ${kpi(t("kpi_sent_today"), k.sent_today)}
+        ${kpi(t("kpi_sent_success"), k.sent_success)}
+        ${kpi(t("kpi_replied"), k.replied, t("kpi_response") + ": " + k.response_rate + "%")}
+        ${kpi(t("kpi_converted"), k.converted)}
+        ${kpi(t("kpi_conversion"), k.conversion_rate + "%")}
+      </div>
+      <div class="grid-2">
+        <div class="card"><h3>${t("chart_daily")}</h3>${barChartDaily(d.daily)}</div>
+        <div class="card"><h3>${t("chart_status")}</h3>${donutStatus(d.status_dist)}</div>
+        <div class="card"><h3>${t("chart_campaign")} — ${t("perf_sent")}</h3>
+          ${barRows(d.by_campaign, "name", "sent")}
+          <h3 style="margin-top:16px">${t("chart_campaign")} — ${t("perf_converted")}</h3>
+          ${barRows(d.by_campaign, "name", "converted", "#1e7d46")}</div>
+        <div class="card"><h3>${t("chart_page")}</h3>
+          ${barRows(d.by_page, "name", "total")}
+          <div class="muted" style="margin-top:8px">${d.by_page.map(p =>
+            `${esc(p.name || "—")}: ${t("st_replied")} ${p.replied || 0} · ${t("st_purchased")} ${p.purchased || 0}`).join("<br>")}</div>
+        </div>
+      </div>`;
+    $("#dash-days").onchange = e => { el.dataset.days = e.target.value; VIEWS.dashboard(el); };
+    $("#dash-page").onchange = e => { el.dataset.page = e.target.value; VIEWS.dashboard(el); };
+  },
+
+  async customers(el) {
+    const q = new URLSearchParams({
+      search: el.dataset.search || "", status: el.dataset.status || "",
+      page_id: el.dataset.page || "" });
+    const d = await api("/api/customers?" + q);
+    el.innerHTML = `
+      <div class="toolbar">
+        <input id="cust-search" placeholder="${esc(t("search_customer"))}" value="${esc(el.dataset.search || "")}" style="min-width:280px">
+        <select id="cust-status"><option value="">${t("all_statuses")}</option>
+          ${STATUSES.map(s => `<option value="${s}" ${el.dataset.status === s ? "selected" : ""}>${esc(t("st_" + s))}</option>`).join("")}
+        </select>
+        <select id="cust-page"><option value="">${t("all_pages")}</option>
+          ${CACHE.pages.map(p => `<option value="${p.id}" ${el.dataset.page == p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
+        </select>
+      </div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>${t("col_customer")}</th><th>${t("col_page")}</th><th>${t("col_product")}</th>
+        <th>${t("col_salesperson")}</th><th>${t("col_last_customer")}</th><th>${t("col_last_staff")}</th>
+        <th>${t("col_status")}</th><th>${t("col_followups")}</th><th>${t("col_next")}</th><th>${t("col_order")}</th></tr></thead>
+        <tbody>${d.customers.map(c => `<tr class="clickable" onclick="openCustomer(${c.id})">
+          <td><b>${esc(c.name)}</b><div class="muted">#${c.id} · ${esc(c.conversation_id)}</div></td>
+          <td>${esc(c.page_name)} <span class="badge ${c.page_mode === "live" ? "b-live" : "b-demo"}">${t(c.page_mode === "live" ? "live_badge" : "demo_badge")}</span></td><td>${esc(c.product)}</td><td>${esc(c.salesperson)}</td>
+          <td>${fmtTime(c.last_customer_at)}</td><td>${fmtTime(c.last_staff_at)}</td>
+          <td>${statusBadge(c.status)}</td><td>${c.followups_sent} ${t("times")}</td>
+          <td>${fmtTime(c.next_followup_at)}</td>
+          <td>${c.order_status === "ordered" ? "✓ " + t("ordered") : t("not_ordered")}</td></tr>`).join("")
+          || `<tr><td colspan="10" class="empty">${t("empty_data")}</td></tr>`}
+        </tbody></table></div></div>`;
+    let timer;
+    $("#cust-search").oninput = e => { clearTimeout(timer);
+      timer = setTimeout(() => { el.dataset.search = e.target.value; VIEWS.customers(el); }, 350); };
+    $("#cust-status").onchange = e => { el.dataset.status = e.target.value; VIEWS.customers(el); };
+    $("#cust-page").onchange = e => { el.dataset.page = e.target.value; VIEWS.customers(el); };
+  },
+
+  async automation(el) {
+    const [sched] = await Promise.all([api("/api/scheduled")]);
+    const active = CACHE.campaigns.filter(c => c.active);
+    const upcoming = sched.scheduled.filter(s => s.status === "pending").slice(0, 10);
+    el.innerHTML = `
+      <div class="card"><p>${esc(t("automation_intro"))}</p></div>
+      <div class="grid-2">
+        <div class="card"><h3>${t("automation_flow")}</h3>
+          ${[1, 2, 3, 4, 5].map(i => `<p style="margin:9px 0">${esc(t("flow_" + i))}</p>`).join("")}
+          <button class="btn primary" id="auto-run" style="margin-top:10px">${t("run_check_now")}</button>
+        </div>
+        <div class="card"><h3>${t("active_campaigns")}</h3>
+          ${active.map(c => `<div style="padding:9px 0;border-bottom:1px solid var(--border)">
+            <b>${esc(c.name)}</b> <span class="badge b-success">${t("active")}</span>
+            <div class="muted">${t("perf_sent")}: ${c.sent} · ${t("perf_replied")}: ${c.replied} · ${t("perf_converted")}: ${c.converted}</div></div>`).join("")
+            || `<div class="empty">${t("empty_data")}</div>`}
+        </div>
+      </div>
+      <div class="card"><h3>${t("upcoming")}</h3><div class="table-wrap"><table>
+        <thead><tr><th>${t("col_customer")}</th><th>${t("col_campaign")}</th><th>${t("col_step")}</th><th>${t("col_scheduled")}</th></tr></thead>
+        <tbody>${upcoming.map(s => `<tr class="clickable" onclick="openCustomer(${s.customer_id})">
+          <td><b>${esc(s.customer_name)}</b></td><td>${esc(s.campaign_name || "—")}</td>
+          <td>${t("step_n")} ${s.step}</td><td>${fmtTime(s.scheduled_at)}</td></tr>`).join("")
+          || `<tr><td colspan="4" class="empty">${t("empty_data")}</td></tr>`}</tbody></table></div></div>`;
+    $("#auto-run").onclick = () => $("#engine-run-btn").click();
+  },
+
+  async campaigns(el) {
+    el.innerHTML = `
+      <div class="toolbar"><div class="spacer"></div>
+        ${can("campaigns.manage") ? `<button class="btn primary" onclick="campaignForm()">${t("btn_create")}</button>` : ""}</div>
+      ${CACHE.campaigns.map(c => {
+        const steps = JSON.parse(c.steps || "[]");
+        const pageNames = JSON.parse(c.page_ids || "[]")
+          .map(id => (CACHE.pages.find(p => p.id === id) || {}).name).filter(Boolean).join(", ");
+        return `<div class="card">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <div><b style="font-size:17px">${esc(c.name)}</b>
+              <span class="badge ${c.active ? "b-success" : "b-cancelled"}">${c.active ? t("active") : t("inactive")}</span>
+              ${c.use_ai ? `<span class="badge b-sent">AI · ${esc(t("style_" + c.ai_style))}</span>` : ""}
+              <div class="muted" style="margin-top:5px">
+                ${t("campaign_pages")}: ${esc(pageNames || t("all_pages"))} ·
+                ${t("campaign_group")}: ${esc(t("group_" + c.customer_group))} ·
+                ${t("send_hours")}: ${esc(c.send_start)}–${esc(c.send_end)} ·
+                ${t("max_followups")}: ${c.max_followups}</div>
+              <div class="muted">${steps.map((s, i) =>
+                `${t("step_n")} ${i + 1}: +${s.delay_hours}h`).join(" → ")}</div>
+              <div style="margin-top:7px">${t("perf_sent")}: <b>${c.sent}</b> ·
+                ${t("perf_replied")}: <b>${c.replied}</b> · ${t("perf_converted")}: <b>${c.converted}</b></div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:flex-start">
+              <label class="switch" title="${t("active")}"><input type="checkbox" ${c.active ? "checked" : ""}
+                onchange="toggleCampaign(${c.id}, this.checked)"><span class="track"></span></label>
+              ${can("campaigns.manage") ? `<button class="btn small" onclick="campaignForm(${c.id})">${t("btn_edit")}</button>
+              <button class="btn small danger" onclick="deleteRow('campaigns', ${c.id})">${t("btn_delete")}</button>` : ""}
+            </div>
+          </div></div>`;
+      }).join("") || `<div class="card empty">${t("empty_data")}</div>`}`;
+  },
+
+  async templates(el) {
+    el.innerHTML = `
+      <div class="toolbar"><div class="spacer"></div>
+        ${can("templates.manage") ? `<button class="btn primary" onclick="templateForm()">${t("btn_create")}</button>` : ""}</div>
+      <div class="card"><p class="muted">${esc(t("variables_hint"))}</p></div>
+      ${CACHE.templates.map(tpl => `<div class="card">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:260px"><b>${esc(tpl.name)}</b>
+            <span class="badge b-new">${esc(t("cat_" + tpl.category))}</span>
+            <span class="badge b-waiting">${esc(t("style_" + tpl.style))}</span>
+            <p style="margin-top:8px">${esc(tpl.body)}</p></div>
+          <div style="display:flex;gap:8px;align-items:flex-start">
+            ${can("templates.manage") ? `<button class="btn small" onclick="templateForm(${tpl.id})">${t("btn_edit")}</button>
+            <button class="btn small danger" onclick="deleteRow('templates', ${tpl.id})">${t("btn_delete")}</button>` : ""}
+          </div></div></div>`).join("")}`;
+  },
+
+  async schedule(el) {
+    const d = await api("/api/scheduled");
+    el.innerHTML = `<div class="card"><p class="muted" style="margin-bottom:12px">${esc(t("schedule_intro"))}</p>
+      <div class="table-wrap"><table>
+      <thead><tr><th>${t("col_customer")}</th><th>${t("col_product")}</th><th>${t("col_campaign")}</th>
+      <th>${t("col_step")}</th><th>${t("col_scheduled")}</th><th>${t("col_status")}</th><th>${t("col_reason")}</th><th></th></tr></thead>
+      <tbody>${d.scheduled.map(s => `<tr>
+        <td class="clickable" onclick="openCustomer(${s.customer_id})"><b>${esc(s.customer_name)}</b></td>
+        <td>${esc(s.product)}</td><td>${esc(s.campaign_name || "—")}</td>
+        <td>${t("step_n")} ${s.step}</td><td>${fmtTime(s.scheduled_at)}</td>
+        <td>${historyBadge(s.status === "sent" ? "success" : s.status)}</td>
+        <td>${esc(reasonText(s.cancel_reason))}</td>
+        <td>${s.status === "pending" && can("schedule.manage") ? `<button class="btn small danger" onclick="cancelSchedule(${s.id})">${t("btn_cancel")}</button>` : ""}</td>
+      </tr>`).join("") || `<tr><td colspan="8" class="empty">${t("empty_data")}</td></tr>`}
+      </tbody></table></div></div>`;
+  },
+
+  async history(el) {
+    const status = el.dataset.status || "";
+    const d = await api("/api/history" + (status ? "?status=" + status : ""));
+    const filters = ["", "success", "failed", "pending", "cancelled", "stopped", "replied", "converted"];
+    el.innerHTML = `
+      <div class="toolbar">
+        <select id="hist-status">${filters.map(f =>
+          `<option value="${f}" ${status === f ? "selected" : ""}>${f ? t("hs_" + f) : t("all_history")}</option>`).join("")}
+        </select><div class="spacer"></div>
+        ${can("history.export") ? `<a class="btn" href="/api/history/export.csv">${t("btn_export_csv")}</a>` : ""}
+      </div>
+      <div class="card"><p class="muted" style="margin-bottom:12px">${esc(t("history_intro"))}</p>
+      <div class="table-wrap"><table>
+      <thead><tr><th>${t("col_sent_at")}</th><th>${t("col_customer")}</th><th>${t("col_campaign")}</th>
+      <th>${t("col_step")}</th><th>${t("col_content")}</th><th>${t("col_status")}</th><th>${t("col_reason")}</th></tr></thead>
+      <tbody>${d.history.map(h => `<tr>
+        <td>${fmtTime(h.sent_at || h.created_at)}</td>
+        <td>${h.customer_id ? `<b class="clickable" onclick="openCustomer(${h.customer_id})">${esc(h.customer_name || "")}</b>` : "—"}</td>
+        <td>${esc(h.campaign_name || "—")}</td><td>${h.step || "—"}</td>
+        <td style="max-width:420px">${esc(h.content)}</td>
+        <td>${historyBadge(h.status)}</td>
+        <td>${esc(h.fail_reason || reasonText(h.stop_reason))}</td></tr>`).join("")
+        || `<tr><td colspan="7" class="empty">${t("empty_data")}</td></tr>`}
+      </tbody></table></div></div>`;
+    $("#hist-status").onchange = e => { el.dataset.status = e.target.value; VIEWS.history(el); };
+  },
+
+  async reports(el) {
+    const days = el.dataset.days || 30;
+    const d = await api("/api/reports?days=" + days);
+    el.innerHTML = `
+      <div class="toolbar"><select id="rep-days">
+        <option value="7" ${days == 7 ? "selected" : ""}>${t("days_7")}</option>
+        <option value="30" ${days == 30 ? "selected" : ""}>${t("days_30")}</option>
+        <option value="90" ${days == 90 ? "selected" : ""}>${t("days_90")}</option></select></div>
+      <div class="card"><p class="muted" style="margin-bottom:12px">${esc(t("reports_intro"))}</p>
+      <div class="table-wrap"><table>
+      <thead><tr><th>${t("col_campaign")}</th><th>${t("col_step")}</th><th>${t("perf_sent")}</th>
+      <th>${t("col_failed")}</th><th>${t("perf_replied")}</th><th>${t("perf_converted")}</th>
+      <th>${t("col_stopped")}</th><th>${t("kpi_response")}</th><th>${t("kpi_conversion")}</th></tr></thead>
+      <tbody>${d.rows.map(r => `<tr><td><b>${esc(r.campaign || "—")}</b></td><td>${r.step || "—"}</td>
+        <td>${r.sent}</td><td>${r.failed}</td><td>${r.replied}</td><td>${r.converted}</td><td>${r.stopped}</td>
+        <td>${r.sent ? Math.round(1000 * r.replied / r.sent) / 10 : 0}%</td>
+        <td>${r.sent ? Math.round(1000 * r.converted / r.sent) / 10 : 0}%</td></tr>`).join("")
+        || `<tr><td colspan="9" class="empty">${t("empty_data")}</td></tr>`}
+      </tbody></table></div></div>`;
+    $("#rep-days").onchange = e => { el.dataset.days = e.target.value; VIEWS.reports(el); };
+  },
+
+  async pancake(el) {
+    el.innerHTML = `
+      <div class="card"><p>${esc(t("pancake_intro"))}</p>
+        <h3 style="margin-top:16px">${t("pancake_howto_title")}</h3>
+        <p class="muted">${esc(t("pancake_howto"))}</p></div>
+      <div class="toolbar"><div class="spacer"></div>
+        ${can("pancake.manage") ? `<button class="btn primary" onclick="pageForm()">${t("add_page")}</button>` : ""}</div>
+      ${CACHE.pages.map(p => `<div class="card">
+        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><b style="font-size:17px">${esc(p.name)}</b>
+            <span class="badge ${p.status === "connected" ? "b-success" : p.status === "error" ? "b-failed" : p.status === "sandbox" ? "b-pending" : "b-cancelled"}">
+              ${esc(t("conn_" + p.status))}</span>
+            <div class="muted" style="margin-top:5px">${t("page_id")}: <code>${esc(p.page_id)}</code> ·
+              ${t("page_mode")}: ${esc(t("mode_" + p.mode))} ·
+              ${p.customer_count} ${t("customers_count")} ·
+              ${t("last_sync")}: ${fmtTime(p.last_sync_at)}
+              ${p.has_token ? `· Token: <code>${esc(p.token_masked)}</code>` : ""}</div>
+            ${p.last_error ? `<div class="error-text">${esc(p.last_error)}</div>` : ""}
+          </div>
+          <div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap">
+            ${can("pancake.manage") ? `${p.mode === "live" ? `
+              <button class="btn small" onclick="pageAction(${p.id},'test')">${t("btn_test_conn")}</button>
+              <button class="btn small primary" onclick="pageAction(${p.id},'sync')">${t("btn_sync")}</button>` : ""}
+            <button class="btn small" onclick="pageForm(${p.id})">${t("btn_edit")}</button>
+            <button class="btn small danger" onclick="deleteRow('pages', ${p.id})">${t("btn_delete")}</button>` : ""}
+          </div></div></div>`).join("")}`;
+  },
+
+  async users(el) {
+    const d = await api("/api/users");
+    window._usersCache = d;
+    const statusOf = u => !u.active
+      ? `<span class="badge b-pending">${t("user_pending")}</span>`
+      : `<span class="badge b-success">${t("user_active")}</span>`;
+    el.innerHTML = `
+      <div class="card"><p>${esc(t("users_intro"))}</p></div>
+      <div class="toolbar"><div class="spacer"></div>
+        <button class="btn primary" onclick="userForm()">${t("create_user")}</button></div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>${t("username")}</th><th>${t("display_name")}</th>
+        <th>${t("role_label")}</th><th>${t("col_status")}</th>
+        <th>${t("permissions_label")}</th><th>${t("col_actions")}</th></tr></thead>
+        <tbody>${d.users.map(u => `<tr>
+          <td><b>${esc(u.username)}</b></td><td>${esc(u.display_name)}</td>
+          <td>${esc(t("role_" + u.role))}</td><td>${statusOf(u)}</td>
+          <td>${u.role === "admin" ? "★ " + t("role_admin")
+              : u.permissions.length + " " + t("perm_count")}</td>
+          <td><div style="display:flex;gap:7px;flex-wrap:wrap">
+            ${!u.active ? `<button class="btn small primary" onclick="userForm(${u.id})">${t("btn_approve")}</button>`
+              : `<button class="btn small" onclick="userForm(${u.id})">${t("btn_edit")}</button>`}
+            ${u.id !== ME.id ? `
+              <button class="btn small" onclick="toggleUserActive(${u.id}, ${u.active ? 0 : 1})">
+                ${u.active ? t("btn_lock") : t("btn_unlock")}</button>
+              <button class="btn small danger" onclick="deleteUser(${u.id})">${t("btn_delete")}</button>` : ""}
+          </div></td></tr>`).join("")}
+        </tbody></table></div></div>`;
+  },
+
+  async settings(el) {
+    const d = await api("/api/settings");
+    const s = d.settings;
+    let auditHtml = "";
+    if (can("users.manage")) {
+      const a = await api("/api/audit").catch(() => ({ audit: [] }));
+      auditHtml = `<div class="card"><h3>${t("audit_title")}</h3>
+        <div class="table-wrap"><table><thead><tr><th>${t("col_sent_at")}</th><th>${t("username")}</th>
+        <th>${t("col_actions")}</th><th>${t("col_content")}</th></tr></thead><tbody>
+        ${a.audit.slice(0, 30).map(x => `<tr><td>${fmtTime(x.created_at)}</td>
+          <td>${esc(x.username || "system")}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}</td></tr>`).join("")}
+        </tbody></table></div></div>`;
+    }
+    el.innerHTML = `
+      <div class="grid-2">
+        <div class="card"><h3>${t("settings_general")}</h3>
+          <label>${t("set_language")}</label>
+          <select id="set-language"><option value="vi" ${s.language === "vi" ? "selected" : ""}>Tiếng Việt</option>
+            <option value="en" ${s.language === "en" ? "selected" : ""}>English</option></select>
+          <label>${t("set_dry_run")}</label>
+          <select id="set-dry-run"><option value="1" ${s.dry_run !== "0" ? "selected" : ""}>${t("dry_run_on")}</option>
+            <option value="0" ${s.dry_run === "0" ? "selected" : ""}>${t("dry_run_off")}</option></select>
+          <div class="form-grid">
+            <div><label>${t("set_timezone")}</label><input id="set-tz" type="number" step="0.5" value="${esc(s.timezone_offset_hours)}"></div>
+            <div><label>${t("set_window")}</label><input id="set-window" type="number" value="${esc(s.messaging_window_hours)}"></div>
+            <div><label>${t("set_poll")}</label><input id="set-poll" type="number" min="15" value="${esc(s.poll_interval_seconds)}"></div>
+            <div><label>${t("set_retention")}</label><input id="set-retention" type="number" value="${esc(s.data_retention_days)}"></div>
+          </div>
+          <button class="btn primary" style="margin-top:16px" onclick="saveSettings()">${t("btn_save")}</button>
+        </div>
+        <div class="card"><h3>${t("settings_ai")}</h3>
+          <label>${t("ai_provider")}</label>
+          <select id="set-ai-provider">
+            <option value="builtin" ${s.ai_provider === "builtin" ? "selected" : ""}>${t("ai_builtin")}</option>
+            <option value="openai_compatible" ${s.ai_provider === "openai_compatible" ? "selected" : ""}>${t("ai_external")}</option>
+          </select>
+          <label>${t("ai_base_url")}</label><input id="set-ai-url" value="${esc(s.ai_base_url)}">
+          <label>${t("ai_model")}</label><input id="set-ai-model" value="${esc(s.ai_model)}">
+          <label>${t("ai_key")}${s.ai_api_key_set ? " — " + t("key_saved") : ""}</label>
+          <input id="set-ai-key" type="password" autocomplete="off">
+          <button class="btn primary" style="margin-top:16px" onclick="saveSettings()">${t("btn_save")}</button>
+        </div>
+        <div class="card"><h3>${t("settings_keywords")}</h3>
+          <label>${t("optout_keywords")}</label><textarea id="set-optout">${esc(s.optout_keywords)}</textarea>
+          <label>${t("order_keywords")}</label><textarea id="set-order">${esc(s.order_keywords)}</textarea>
+          <label>${t("webhook_secret")}${s.webhook_secret_set ? " — " + t("key_saved") : ""}</label>
+          <input id="set-webhook" type="password" autocomplete="off">
+          <button class="btn primary" style="margin-top:16px" onclick="saveSettings()">${t("btn_save")}</button>
+        </div>
+        <div class="card"><h3>${t("settings_update")}</h3>
+          <p>${t("current_version")}: <b id="app-version">…</b></p>
+          <label>${t("update_url")}</label><input id="set-update-url" value="${esc(s.update_url || "")}" placeholder="https://.../update.json">
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="saveSettings()">${t("btn_save")}</button>
+            <button class="btn" onclick="checkUpdate()">${t("btn_check_update")}</button>
+            <button class="btn primary hidden" id="btn-apply-update" onclick="applyUpdate()">${t("btn_apply_update")}</button>
+          </div>
+          <p id="update-status" style="margin-top:10px"></p>
+        </div>
+        <div class="card"><h3>${t("settings_security")}</h3>
+          <label>${t("current_password")}</label><input id="pw-current" type="password" autocomplete="current-password">
+          <label>${t("new_password")}</label><input id="pw-new" type="password" autocomplete="new-password">
+          <button class="btn primary" style="margin-top:16px" onclick="changePassword()">${t("change_password")}</button>
+        </div>
+      </div>${auditHtml}`;
+    api("/api/me").then(d => { const v = $("#app-version"); if (v) v.textContent = d.version || ""; }).catch(() => {});
+  },
+};
+
+/* ------------------------------------------------------------------ chi tiết khách */
+async function openCustomer(id) {
+  const d = await api("/api/customers/" + id);
+  const c = d.customer;
+  const drawer = $("#drawer");
+  drawer.innerHTML = `
+    <button class="btn small close-x" onclick="document.querySelector('#drawer').classList.add('hidden')">${t("btn_close")}</button>
+    <h3>${esc(c.name)}</h3>
+    <div style="margin:8px 0">${statusBadge(c.status)}
+      <span class="badge ${c.eligible ? "b-success" : "b-cancelled"}">${t("eligible")}: ${c.eligible ? t("yes") : t("no") + " — " + esc(reasonText(c.eligibility_reason))}</span></div>
+    <dl class="kv">
+      <dt>${t("customer_id")}</dt><dd>#${c.id} · ${esc(c.psid || "—")}</dd>
+      <dt>${t("conversation_id")}</dt><dd>${esc(c.conversation_id)}</dd>
+      <dt>${t("col_page")}</dt><dd>${esc(c.page_name)} (${esc(t("mode_" + (c.page_mode || "sandbox")))})</dd>
+      <dt>${t("col_product")}</dt><dd>${esc(c.product || "—")}</dd>
+      <dt>${t("col_salesperson")}</dt><dd>${esc(c.salesperson || "—")}</dd>
+      <dt>${t("col_last_customer")}</dt><dd>${fmtTime(c.last_customer_at)}</dd>
+      <dt>${t("col_last_staff")}</dt><dd>${fmtTime(c.last_staff_at)}</dd>
+      <dt>${t("window_expires")}</dt><dd>${fmtTime(c.window_expires_at)}</dd>
+      <dt>${t("col_followups")}</dt><dd>${c.followups_sent} ${t("times")}</dd>
+      <dt>${t("col_next")}</dt><dd>${fmtTime(c.next_followup_at)}</dd>
+      <dt>${t("col_order")}</dt><dd>${c.order_status === "ordered" ? t("ordered") : t("not_ordered")}</dd>
+      ${c.stop_reason ? `<dt>${t("stop_reason")}</dt><dd>${esc(reasonText(c.stop_reason))}</dd>` : ""}
+    </dl>
+    ${can("customers.manage") ? `<div class="action-row">
+      ${c.paused ? `<button class="btn small" onclick="custAction(${c.id},'resume')">${t("btn_resume")}</button>`
+        : `<button class="btn small" onclick="custAction(${c.id},'pause')">${t("btn_pause")}</button>`}
+      ${c.excluded ? `<button class="btn small" onclick="custAction(${c.id},'include')">${t("btn_include")}</button>`
+        : `<button class="btn small" onclick="custAction(${c.id},'exclude')">${t("btn_exclude")}</button>`}
+      <button class="btn small" onclick="custAction(${c.id},'mark-order')">${t("btn_mark_order")}</button>
+      <button class="btn small" onclick="custAction(${c.id},'mark-resolved')">${t("btn_resolved")}</button>
+      <button class="btn small danger" onclick="custAction(${c.id},'opt-out')">${t("btn_optout")}</button>
+    </div>` : ""}
+    ${can("customers.manage") ? `<h3>${t("btn_ai")}</h3>
+    <div class="action-row">
+      <select id="ai-style" style="width:auto">
+        <option value="friendly">${t("style_friendly")}</option>
+        <option value="professional">${t("style_professional")}</option>
+        <option value="sales">${t("style_sales")}</option>
+      </select>
+      <button class="btn small" onclick="aiMessage(${c.id})">${t("btn_ai")}</button>
+      <button class="btn small primary" onclick="custAction(${c.id},'send-now')">${t("btn_send_now")}</button>
+    </div>
+    <textarea id="ai-output" placeholder="…"></textarea>` : ""}
+    ${c.page_mode === "sandbox" && can("customers.manage") ? `<h3 style="margin-top:18px">${t("simulate_title")}</h3>
+    <div class="action-row">
+      <button class="btn small" onclick="simulate(${c.id},'reply')">${t("sim_reply")}</button>
+      <button class="btn small" onclick="simulate(${c.id},'order')">${t("sim_order")}</button>
+      <button class="btn small" onclick="simulate(${c.id},'optout')">${t("sim_optout")}</button>
+      <button class="btn small" onclick="simulate(${c.id},'staff')">${t("sim_staff")}</button>
+    </div>` : ""}
+    <h3 style="margin-top:18px">${t("conversation")}</h3>
+    <div class="chat">${c.messages.map(m => `<div class="msg ${esc(m.sender)}">${esc(m.body)}
+      <div class="msg-meta">${esc(t("sender_" + m.sender))} · ${fmtTime(m.created_at)}</div></div>`).join("")}</div>
+    <h3>${t("followup_history")}</h3>
+    <div class="table-wrap"><table><tbody>
+      ${c.history.map(h => `<tr><td>${fmtTime(h.sent_at || h.created_at)}</td>
+        <td>${historyBadge(h.status)}</td><td>${esc(h.content)}</td></tr>`).join("")
+        || `<tr><td class="empty">${t("empty_data")}</td></tr>`}
+    </tbody></table></div>`;
+  drawer.classList.remove("hidden");
+}
+async function custAction(id, action) {
+  try {
+    const r = await api(`/api/customers/${id}/${action}`, { method: "POST", body: {} });
+    if (action === "send-now") {
+      toast(r.sent ? "✓ " + (r.content || "") : reasonText(r.reason) + (r.detail ? ": " + r.detail : ""));
+    } else toast(t("saved"));
+    await openCustomer(id);
+    if (VIEW === "customers") VIEWS.customers($("#view"));
+  } catch (e) { toast(e.message); }
+}
+async function simulate(id, type) {
+  try {
+    await api(`/api/customers/${id}/simulate`, { method: "POST", body: { type } });
+    toast(t("saved"));
+    await openCustomer(id);
+  } catch (e) { toast(e.message); }
+}
+async function aiMessage(id) {
+  try {
+    const r = await api(`/api/customers/${id}/ai-message`, { method: "POST",
+      body: { style: $("#ai-style").value } });
+    $("#ai-output").value = r.text;
+  } catch (e) { toast(e.message); }
+}
+async function cancelSchedule(id) {
+  await api(`/api/scheduled/${id}/cancel`, { method: "POST" });
+  toast(t("saved")); go(VIEW);
+}
+async function deleteRow(kind, id) {
+  if (!confirm(t("confirm_delete"))) return;
+  try {
+    await api(`/api/${kind}/${id}`, { method: "DELETE" });
+    toast(t("deleted")); go(VIEW);
+  } catch (e) { toast(e.message); }
+}
+async function toggleCampaign(id, active) {
+  const c = CACHE.campaigns.find(x => x.id === id);
+  await api(`/api/campaigns/${id}`, { method: "PUT", body: { ...c, active,
+    page_ids: JSON.parse(c.page_ids || "[]"), steps: JSON.parse(c.steps || "[]"),
+    work_days: JSON.parse(c.work_days || "[]") } });
+  toast(t("saved")); go("campaigns");
+}
+async function pageAction(id, action) {
+  try {
+    const r = await api(`/api/pages/${id}/${action}`, { method: "POST", body: {} });
+    toast("✓ " + JSON.stringify(r));
+    go("pancake");
+  } catch (e) { toast(e.message); go("pancake"); }
+}
+async function saveSettings() {
+  try {
+    await api("/api/settings", { method: "PUT", body: {
+      language: $("#set-language").value, dry_run: $("#set-dry-run").value, update_url: ($("#set-update-url") || {}).value || "",
+      timezone_offset_hours: $("#set-tz").value,
+      messaging_window_hours: $("#set-window").value,
+      poll_interval_seconds: $("#set-poll").value,
+      data_retention_days: $("#set-retention").value,
+      ai_provider: $("#set-ai-provider").value,
+      ai_base_url: $("#set-ai-url").value,
+      ai_model: $("#set-ai-model").value,
+      ai_api_key: $("#set-ai-key").value,
+      optout_keywords: $("#set-optout").value,
+      order_keywords: $("#set-order").value,
+      webhook_secret: $("#set-webhook").value,
+    } });
+    LANG = $("#set-language").value;
+    localStorage.setItem("pac_lang", LANG);
+    $("#lang-select").value = LANG;
+    applyI18n(); renderNav();
+    toast(t("saved")); go("settings");
+  } catch (e) { toast(e.message); }
+}
+async function checkUpdate() {
+  const st = $("#update-status");
+  try {
+    const r = await api("/api/update/check");
+    $("#app-version").textContent = r.current_version;
+    if (r.update_available) {
+      st.textContent = "Có bản mới " + r.latest_version + (r.notes ? " — " + r.notes : "");
+      $("#btn-apply-update").classList.remove("hidden");
+    } else {
+      st.textContent = "Đang dùng phiên bản mới nhất (" + r.current_version + ").";
+      $("#btn-apply-update").classList.add("hidden");
+    }
+  } catch (e) { st.textContent = e.message; }
+}
+async function applyUpdate() {
+  const st = $("#update-status");
+  st.textContent = "Đang tải và áp dụng bản cập nhật…";
+  try {
+    const r = await api("/api/update/apply", { method: "POST", body: {} });
+    st.textContent = r.updated
+      ? "Đã cập nhật lên " + r.to_version + ". Hãy tắt app (nút Tắt ứng dụng) rồi mở lại để dùng bản mới. Dữ liệu và token giữ nguyên."
+      : r.message;
+    $("#btn-apply-update").classList.add("hidden");
+  } catch (e) { st.textContent = e.message; }
+}
+async function changePassword() {
+  try {
+    await api("/api/change-password", { method: "POST", body: {
+      current_password: $("#pw-current").value, new_password: $("#pw-new").value } });
+    ME.must_change_password = 0;
+    $("#must-change-banner").classList.add("hidden");
+    toast(t("saved"));
+  } catch (e) { toast(e.message); }
+}
+
+/* ------------------------------------------------------------------ biểu mẫu */
+function openModal(html) {
+  const m = $("#modal");
+  m.innerHTML = `<div class="modal-card">${html}</div>`;
+  m.classList.remove("hidden");
+  m.onclick = e => { if (e.target === m) closeModal(); };
+}
+function closeModal() { $("#modal").classList.add("hidden"); }
+
+function campaignForm(id) {
+  const c = id ? CACHE.campaigns.find(x => x.id === id) : null;
+  const steps = c ? JSON.parse(c.steps || "[]") : [
+    { delay_hours: 2, template_id: (CACHE.templates[0] || {}).id },
+    { delay_hours: 12, template_id: (CACHE.templates[3] || CACHE.templates[0] || {}).id },
+    { delay_hours: 20, template_id: (CACHE.templates[6] || CACHE.templates[0] || {}).id }];
+  const pageIds = c ? JSON.parse(c.page_ids || "[]") : CACHE.pages.map(p => p.id);
+  const workDays = c ? JSON.parse(c.work_days || "[]") : [0, 1, 2, 3, 4, 5, 6];
+  const dayKeys = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+  openModal(`
+    <h3>${c ? t("btn_edit") : t("btn_create")} — ${t("nav_campaigns")}</h3>
+    <label>${t("campaign_name")}</label>
+    <input id="cf-name" value="${esc(c ? c.name : "")}">
+    <label>${t("campaign_pages")}</label>
+    <div class="check-row">${CACHE.pages.map(p =>
+      `<label><input type="checkbox" class="cf-page" value="${p.id}" ${pageIds.includes(p.id) ? "checked" : ""}> ${esc(p.name)}</label>`).join("")}</div>
+    <div class="form-grid">
+      <div><label>${t("campaign_group")}</label><select id="cf-group">
+        ${["all", "price", "product", "hesitation"].map(g =>
+          `<option value="${g}" ${c && c.customer_group === g ? "selected" : ""}>${t("group_" + g)}</option>`).join("")}
+      </select></div>
+      <div><label>${t("max_followups")}</label>
+        <input id="cf-max" type="number" min="1" max="5" value="${c ? c.max_followups : 3}"></div>
+      <div><label>${t("send_hours")} — ${t("step_n")} 1</label>
+        <input id="cf-start" type="time" value="${c ? c.send_start : "07:00"}"></div>
+      <div><label>${t("send_hours")} — ${t("step_n")} 2</label>
+        <input id="cf-end" type="time" value="${c ? c.send_end : "22:00"}"></div>
+      <div><label>${t("ai_style")}</label><select id="cf-style">
+        ${["friendly", "professional", "sales"].map(s =>
+          `<option value="${s}" ${c && c.ai_style === s ? "selected" : ""}>${t("style_" + s)}</option>`).join("")}
+      </select></div>
+      <div><label>${t("use_ai")}</label><div class="check-row">
+        <label><input type="checkbox" id="cf-ai" ${c && c.use_ai ? "checked" : ""}> AI</label>
+        <label><input type="checkbox" id="cf-active" ${!c || c.active ? "checked" : ""}> ${t("active")}</label>
+      </div></div>
+    </div>
+    <label>${t("work_days")}</label>
+    <div class="check-row">${dayKeys.map((k, i) =>
+      `<label><input type="checkbox" class="cf-day" value="${i}" ${workDays.includes(i) ? "checked" : ""}> ${t(k)}</label>`).join("")}</div>
+    <label>${t("nav_schedule")}</label>
+    <div id="cf-steps">${steps.map((s, i) => stepRow(s, i)).join("")}</div>
+    <button class="btn small" onclick="addStepRow()">${t("add_step")}</button>
+    <div class="action-row" style="margin-top:20px">
+      <button class="btn primary" onclick="saveCampaign(${id || "null"})">${t("btn_save")}</button>
+      <button class="btn" onclick="closeModal()">${t("btn_cancel")}</button>
+    </div>`);
+}
+function stepRow(s, i) {
+  return `<div class="step-row">
+    <div><label>${t("step_n")} ${i + 1} — ${t("step_delay")}</label>
+      <input type="number" step="0.5" min="0" class="cf-delay" value="${s.delay_hours}"></div>
+    <div><label>${t("step_template")}</label><select class="cf-tpl">
+      ${CACHE.templates.map(tpl =>
+        `<option value="${tpl.id}" ${tpl.id === s.template_id ? "selected" : ""}>${esc(tpl.name)}</option>`).join("")}
+    </select></div>
+    <button class="btn small danger" onclick="this.parentElement.remove()">×</button>
+  </div>`;
+}
+function addStepRow() {
+  const wrap = $("#cf-steps");
+  const i = wrap.children.length;
+  wrap.insertAdjacentHTML("beforeend",
+    stepRow({ delay_hours: 2, template_id: (CACHE.templates[0] || {}).id }, i));
+}
+async function saveCampaign(id) {
+  const steps = [...document.querySelectorAll("#cf-steps .step-row")].map(row => ({
+    delay_hours: parseFloat(row.querySelector(".cf-delay").value || 2),
+    template_id: parseInt(row.querySelector(".cf-tpl").value) || null }));
+  const body = {
+    name: $("#cf-name").value.trim(),
+    page_ids: [...document.querySelectorAll(".cf-page:checked")].map(x => parseInt(x.value)),
+    customer_group: $("#cf-group").value,
+    max_followups: parseInt($("#cf-max").value || 3),
+    send_start: $("#cf-start").value, send_end: $("#cf-end").value,
+    ai_style: $("#cf-style").value, use_ai: $("#cf-ai").checked,
+    active: $("#cf-active").checked,
+    work_days: [...document.querySelectorAll(".cf-day:checked")].map(x => parseInt(x.value)),
+    steps };
+  try {
+    if (id) await api(`/api/campaigns/${id}`, { method: "PUT", body });
+    else await api("/api/campaigns", { method: "POST", body });
+    closeModal(); toast(t("saved")); go("campaigns");
+  } catch (e) { toast(e.message); }
+}
+
+function templateForm(id) {
+  const tpl = id ? CACHE.templates.find(x => x.id === id) : null;
+  const cats = ["initial", "price", "product", "hesitation", "no_response", "reengagement", "window_closing", "general"];
+  openModal(`
+    <h3>${tpl ? t("btn_edit") : t("btn_create")} — ${t("nav_templates")}</h3>
+    <label>${t("template_name")}</label><input id="tf-name" value="${esc(tpl ? tpl.name : "")}">
+    <div class="form-grid">
+      <div><label>${t("template_category")}</label><select id="tf-cat">
+        ${cats.map(c => `<option value="${c}" ${tpl && tpl.category === c ? "selected" : ""}>${t("cat_" + c)}</option>`).join("")}
+      </select></div>
+      <div><label>${t("ai_style")}</label><select id="tf-style">
+        ${["friendly", "professional", "sales"].map(s =>
+          `<option value="${s}" ${tpl && tpl.style === s ? "selected" : ""}>${t("style_" + s)}</option>`).join("")}
+      </select></div>
+    </div>
+    <label>${t("template_body")}</label>
+    <textarea id="tf-body" style="min-height:130px">${esc(tpl ? tpl.body : "")}</textarea>
+    <p class="hint">${esc(t("variables_hint"))}</p>
+    <div class="action-row" style="margin-top:16px">
+      <button class="btn" onclick="aiTemplate()">${t("ai_generate_template")}</button>
+      <button class="btn primary" onclick="saveTemplate(${id || "null"})">${t("btn_save")}</button>
+      <button class="btn" onclick="closeModal()">${t("btn_cancel")}</button>
+    </div>`);
+}
+async function aiTemplate() {
+  const sample = { name: "Khách mẫu", product: "{{product_name}}" };
+  try {
+    const customers = await api("/api/customers");
+    const first = customers.customers[0];
+    if (first) {
+      const r = await api(`/api/customers/${first.id}/ai-message`, { method: "POST",
+        body: { style: $("#tf-style").value } });
+      $("#tf-body").value = r.text
+        .replace(first.name.split(" ").pop(), "{{customer_name}}")
+        .replace(first.product, "{{product_name}}");
+      return;
+    }
+  } catch (e) { toast(e.message); }
+}
+async function saveTemplate(id) {
+  const body = { name: $("#tf-name").value.trim(), category: $("#tf-cat").value,
+    style: $("#tf-style").value, body: $("#tf-body").value.trim() };
+  try {
+    if (id) await api(`/api/templates/${id}`, { method: "PUT", body });
+    else await api("/api/templates", { method: "POST", body });
+    closeModal(); toast(t("saved")); go("templates");
+  } catch (e) { toast(e.message); }
+}
+
+function pageForm(id) {
+  const p = id ? CACHE.pages.find(x => x.id === id) : null;
+  openModal(`
+    <h3>${p ? t("btn_edit") : t("add_page")}</h3>
+    <label>${t("page_name")}</label><input id="pf-name" value="${esc(p ? p.name : "")}">
+    <label>${t("page_id")}</label><input id="pf-page-id" value="${esc(p ? p.page_id : "")}">
+    <label>${t("page_mode")}</label><select id="pf-mode">
+      <option value="live" ${p && p.mode === "live" ? "selected" : ""}>${t("mode_live")}</option>
+      <option value="sandbox" ${p && p.mode === "sandbox" ? "selected" : ""}>${t("mode_sandbox")}</option>
+    </select>
+    <label>${t("page_token")}${p && p.has_token ? " — " + t("key_saved") + " (" + esc(p.token_masked) + ")" : ""}</label>
+    <input id="pf-token" type="password" autocomplete="off">
+    <p class="hint">${esc(t("pancake_howto"))}</p>
+    <div class="action-row" style="margin-top:16px">
+      <button class="btn primary" onclick="savePage(${id || "null"})">${t("btn_save")}</button>
+      <button class="btn" onclick="closeModal()">${t("btn_cancel")}</button>
+    </div>`);
+}
+async function savePage(id) {
+  const body = { name: $("#pf-name").value.trim(), page_id: $("#pf-page-id").value.trim(),
+    mode: $("#pf-mode").value, token: $("#pf-token").value.trim() };
+  try {
+    if (id) await api(`/api/pages/${id}`, { method: "PUT", body });
+    else await api("/api/pages", { method: "POST", body });
+    closeModal(); toast(t("saved")); go("pancake");
+  } catch (e) { toast(e.message); }
+}
+
+/* ------------------------------------------------------------------ tài khoản */
+function userForm(id) {
+  const d = window._usersCache || { users: [], all_permissions: [] };
+  const u = id ? d.users.find(x => x.id === id) : null;
+  const perms = u ? u.permissions : ["dashboard.view", "customers.view"];
+  openModal(`
+    <h3>${u ? (u.active ? t("edit_user") : t("btn_approve")) : t("create_user")}</h3>
+    <div class="form-grid">
+      <div><label>${t("username")}</label>
+        <input id="uf-username" value="${esc(u ? u.username : "")}" ${u ? "disabled" : ""}></div>
+      <div><label>${t("display_name")}</label>
+        <input id="uf-display" value="${esc(u ? u.display_name : "")}"></div>
+      <div><label>${u ? t("reset_password") : t("password")}</label>
+        <input id="uf-password" type="password" autocomplete="new-password"></div>
+      <div><label>${t("role_label")}</label><select id="uf-role" onchange="
+          document.querySelector('#uf-perms').style.opacity = this.value === 'admin' ? .35 : 1">
+        <option value="staff" ${u && u.role === "staff" ? "selected" : ""}>${t("role_staff")}</option>
+        <option value="admin" ${u && u.role === "admin" ? "selected" : ""}>${t("role_admin")}</option>
+      </select></div>
+    </div>
+    <label>${t("permissions_label")}</label>
+    <div id="uf-perms" class="check-row" style="flex-direction:column;gap:7px;align-items:flex-start">
+      ${d.all_permissions.map(p => `<label>
+        <input type="checkbox" class="uf-perm" value="${p}" ${perms.includes(p) ? "checked" : ""}>
+        ${esc(t("perm_" + p))}</label>`).join("")}
+    </div>
+    <div class="check-row" style="margin-top:12px">
+      <label><input type="checkbox" id="uf-active" ${!u || u.active ? "checked" : ""}>
+        ${t("user_active")}</label>
+    </div>
+    <div class="action-row" style="margin-top:16px">
+      <button class="btn primary" onclick="saveUser(${id || "null"})">${t("btn_save")}</button>
+      <button class="btn" onclick="closeModal()">${t("btn_cancel")}</button>
+    </div>`);
+}
+async function saveUser(id) {
+  const body = {
+    username: $("#uf-username").value.trim(),
+    display_name: $("#uf-display").value.trim(),
+    password: $("#uf-password").value,
+    role: $("#uf-role").value,
+    active: $("#uf-active").checked,
+    permissions: [...document.querySelectorAll(".uf-perm:checked")].map(x => x.value),
+  };
+  try {
+    if (id) await api(`/api/users/${id}`, { method: "PUT", body });
+    else await api("/api/users", { method: "POST", body });
+    closeModal(); toast(t("saved")); go("users");
+  } catch (e) { toast(e.message); }
+}
+async function toggleUserActive(id, active) {
+  const u = (window._usersCache.users || []).find(x => x.id === id);
+  try {
+    await api(`/api/users/${id}`, { method: "PUT", body: {
+      display_name: u.display_name, role: u.role,
+      permissions: u.permissions, active: !!active } });
+    toast(t("saved")); go("users");
+  } catch (e) { toast(e.message); }
+}
+async function deleteUser(id) {
+  if (!confirm(t("confirm_delete"))) return;
+  try {
+    await api(`/api/users/${id}`, { method: "DELETE" });
+    toast(t("deleted")); go("users");
+  } catch (e) { toast(e.message); }
+}
+
+/* ------------------------------------------------------------------ thông báo + menu mobile */
+function closeSidebar() {
+  const sb = document.querySelector(".sidebar");
+  if (sb) sb.classList.remove("open");
+  const ov = $("#sidebar-overlay");
+  if (ov) ov.classList.add("hidden");
+}
+let NOTIFICATIONS = [];
+async function loadNotifications() {
+  try {
+    const d = await api("/api/notifications");
+    NOTIFICATIONS = d.notifications;
+    const badge = $("#notif-badge");
+    badge.textContent = d.total > 99 ? "99+" : d.total;
+    badge.classList.toggle("hidden", d.total === 0);
+  } catch (e) { /* chưa đăng nhập hoặc không có quyền: bỏ qua */ }
+}
+function notifText(n) {
+  const map = { due: "notif_due", pending_users: "notif_pending_users",
+    page_error: "notif_page_error", replied: "notif_replied",
+    converted: "notif_converted", failed: "notif_failed" };
+  return t(map[n.type] || "notifications")
+    .replace("{n}", n.count).replace("{name}", n.detail || "");
+}
+function toggleNotifications() {
+  const panel = $("#notif-panel");
+  const icons = { due: "🕐", pending_users: "👤", page_error: "⚠️",
+    replied: "💬", converted: "🛒", failed: "❌" };
+  panel.innerHTML = `<h4>${t("notifications")}</h4>` + (NOTIFICATIONS.length
+    ? NOTIFICATIONS.map(n => `<div class="notif-item" onclick="go('${n.view}')">
+        <span>${icons[n.type] || "🔔"}</span><span>${esc(notifText(n))}</span>
+        <span class="muted">${fmtTime(n.time)}</span></div>`).join("")
+    : `<div class="notif-item">${t("notif_empty")}</div>`);
+  panel.classList.toggle("hidden");
+  loadNotifications();
+}
+
+document.addEventListener("DOMContentLoaded", boot);
