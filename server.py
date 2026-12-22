@@ -17,7 +17,7 @@ from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from app import db, engine, security, updater
+from app import db, engine, license as lic, security, updater
 from app.pancake import PancakeClient, PancakeError
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -210,7 +210,19 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/webhook/pancake":
             return self.webhook(body)
 
+        if method == "GET" and path == "/api/license":
+            return self.send_json(lic.status())
+        if method == "POST" and path == "/api/license/activate":
+            payload = lic.activate((body or {}).get("key", ""))
+            if not payload:
+                return self.send_json({"error": "Mã kích hoạt không hợp lệ. "
+                                       "Hãy kiểm tra lại hoặc liên hệ nơi bán để được cấp mã."}, 400)
+            return self.send_json({"ok": True, **lic.status()})
         if method == "POST" and path == "/api/login":
+            st = lic.status()
+            if st["state"] == "expired":
+                return self.send_json({"error": "Bản dùng thử đã hết hạn hoặc mã kích hoạt đã hết hạn. "
+                                       "Hãy nhập mã kích hoạt để tiếp tục sử dụng.", "license": st}, 403)
             return self.login(body)
         if method == "POST" and path == "/api/register":
             return self.register(body)

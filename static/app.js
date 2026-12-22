@@ -148,6 +148,28 @@ async function boot() {
     if (!e.target.closest(".notif-wrap")) $("#notif-panel").classList.add("hidden");
   });
   try {
+    const lic = await api("/api/license").catch(() => null);
+    if (lic && lic.state === "expired") {
+      $("#login-screen").classList.remove("hidden");
+      $("#license-box").classList.remove("hidden");
+      $("#login-form").classList.add("hidden");
+      $("#license-status").textContent =
+        "Bản dùng thử đã hết hạn. Nhập mã kích hoạt để tiếp tục sử dụng.";
+    } else if (lic && lic.state === "trial") {
+      $("#license-box").classList.remove("hidden");
+      $("#license-status").textContent =
+        `Đang dùng thử, còn ${lic.days_left} ngày. Nhập mã kích hoạt để dùng lâu dài:`;
+    }
+    const lb = $("#license-btn");
+    if (lb) lb.onclick = async () => {
+      try {
+        await api("/api/license/activate", { method: "POST",
+          body: { key: $("#license-key").value.trim() } });
+        toast("Kích hoạt thành công! Đăng nhập để sử dụng.");
+        $("#license-box").classList.add("hidden");
+        $("#login-form").classList.remove("hidden");
+      } catch (e) { toast(e.message); }
+    };
     const me = await api("/api/me");
     ME = me.user;
     enterApp();

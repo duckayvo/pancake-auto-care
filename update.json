@@ -1,11 +1,11 @@
 {
-  "version": "2.8.0",
+  "version": "2.9.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 2.8.0: giao diện phong cách iPhone, chọn sáng/tối trong Cài đặt",
+  "notes": "Bản 2.9.0: kích hoạt bản quyền, dùng thử 14 ngày",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "dceb827995520dae388b7283c5bc7847ef58a16e8013318c3bb436feeb5dc51e"
+      "sha256": "8113ce620372292c25fda221ad5e8adf77dbe71c92c2042f8ca1ec3dfe9c50a1"
     },
     {
       "path": "app/__init__.py",
@@ -18,6 +18,10 @@
     {
       "path": "app/engine.py",
       "sha256": "0faf7536df6bfd6492302609d3029a21260181cfaa8c28edc4385c934049f4cd"
+    },
+    {
+      "path": "app/license.py",
+      "sha256": "99c443a3c7a363bc74fdeeef72f6bb6a3a5f505b7c49101de9d25fdc86831fe9"
     },
     {
       "path": "app/pancake.py",
@@ -33,11 +37,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "e53b4f5b323867cc31fc83908fe764b332aee943ea93f7d1209f35f4802dce85"
+      "sha256": "4c9eb27f561cb375bfb68afe0f515c5f3f73cf2d06a68fe0650aa4d05a21404d"
     },
     {
       "path": "static/app.js",
-      "sha256": "c4f5b9f7429ddb4a16bbd0534b8f2f5195f360c213bd3c0829d4286eeec7eb5e"
+      "sha256": "494307facc8c770542624fc03696608a475911b8ca125c0fc630014f61c69634"
     },
     {
       "path": "static/i18n.js",
@@ -45,7 +49,7 @@
     },
     {
       "path": "static/index.html",
-      "sha256": "81baed3c5d15cf66a31570fde404eb4fd01e56eaecc3f7cf080a5266d5898b7c"
+      "sha256": "c65088e899bad053adec85e1846bc4bc2b242d324eead0fe7891cba3c64330ea"
     },
     {
       "path": "static/style.css",
