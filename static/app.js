@@ -123,6 +123,17 @@ async function boot() {
     $("#register-form").classList.add("hidden");
     $("#login-form").classList.remove("hidden"); };
   $("#register-btn").onclick = register;
+  const setupBtn = $("#setup-btn");
+  if (setupBtn) setupBtn.onclick = async () => {
+    try {
+      const r = await api("/api/setup", { method: "POST", body: {
+        display_name: $("#setup-name").value.trim(),
+        username: $("#setup-username").value.trim(),
+        password: $("#setup-password").value } });
+      ME = r.user;
+      enterApp();
+    } catch (e) { $("#login-error").textContent = e.message; }
+  };
   $("#logout-btn").onclick = async () => { await api("/api/logout", { method: "POST" }); location.reload(); };
   $("#shutdown-btn").onclick = async () => {
     if (!confirm(t("shutdown_confirm"))) return;
@@ -148,6 +159,12 @@ async function boot() {
     if (!e.target.closest(".notif-wrap")) $("#notif-panel").classList.add("hidden");
   });
   try {
+    const setup = await api("/api/setup-status").catch(() => null);
+    if (setup && setup.needs_setup) {
+      $("#login-screen").classList.remove("hidden");
+      $("#setup-form").classList.remove("hidden");
+      $("#login-form").classList.add("hidden");
+    }
     const lic = await api("/api/license").catch(() => null);
     if (lic && lic.state === "expired") {
       $("#login-screen").classList.remove("hidden");

@@ -218,6 +218,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Mã kích hoạt không hợp lệ. "
                                        "Hãy kiểm tra lại hoặc liên hệ nơi bán để được cấp mã."}, 400)
             return self.send_json({"ok": True, **lic.status()})
+        if method == "GET" and path == "/api/setup-status":
+            return self.send_json({"needs_setup": db.query_one("SELECT id FROM users LIMIT 1") is None})
+        if method == "POST" and path == "/api/setup":
+            return self.setup_account(body)
         if method == "POST" and path == "/api/login":
             st = lic.status()
             if st["state"] == "expired":
@@ -342,6 +346,24 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     # ---- xác thực
+    def setup_account(self, body):
+        """Đăng ký tài khoản chủ app lần đầu (máy mới cài, chưa có tài khoản nào)."""
+        if db.query_one("SELECT id FROM users LIMIT 1"):
+            return self.send_json({"error": "App đã có tài khoản chủ. Hãy đăng nhập hoặc đăng ký tài khoản nhân viên chờ duyệt."}, 400)
+        username = (body.get("username") or "").strip()
+        display_name = (body.get("display_name") or "").strip() or username
+        password = body.get("password") or ""
+        if not re.match(r"^[A-Za-z0-9_.@+-]{3,60}$", username):
+            return self.send_json({"error": "Tên đăng nhập là email hoặc số điện thoại, 3-60 ký tự"}, 400)
+        if len(password) < 8:
+            return self.send_json({"error": "Mật khẩu cần ít nhất 8 ký tự"}, 400)
+        uid = db.execute(
+            "INSERT INTO users(username,password_hash,display_name,role,permissions,active,"
+            "must_change_password,created_at) VALUES(?,?,?,'admin','[]',1,0,?)",
+            (username, security.hash_password(password), display_name, db.iso(db.now_utc())))
+        db.audit(uid, "setup_owner_account", username)
+        return self.login({"username": username, "password": password})
+
     def login(self, body):
         row = db.query_one("SELECT * FROM users WHERE username=?", (body.get("username", ""),))
         if not row or not security.verify_password(body.get("password", ""), row["password_hash"]):

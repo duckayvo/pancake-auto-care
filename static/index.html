@@ -19,9 +19,19 @@
       <button id="license-btn" class="btn primary big">Kích hoạt</button>
       <p class="hint">Chưa có mã? Liên hệ nơi bán để đăng ký mua bản quyền sử dụng.</p>
     </div>
+    <div id="setup-form" class="hidden">
+      <p class="hint"><b>Chào mừng bạn!</b> Hãy đăng ký tài khoản của bạn để bắt đầu sử dụng.</p>
+      <label>Họ tên</label>
+      <input id="setup-name" autocomplete="name" placeholder="Nguyễn Văn A">
+      <label>Email hoặc số điện thoại</label>
+      <input id="setup-username" autocomplete="username" placeholder="email@example.com hoặc 09xxxxxxxx">
+      <label>Mật khẩu (ít nhất 8 ký tự)</label>
+      <input id="setup-password" type="password" autocomplete="new-password">
+      <button id="setup-btn" class="btn primary big">Đăng ký và bắt đầu</button>
+    </div>
     <div id="login-form">
-      <label data-i18n="username">Tên đăng nhập</label>
-      <input id="login-username" autocomplete="username" value="admin">
+      <label>Email / Số điện thoại</label>
+      <input id="login-username" autocomplete="username" placeholder="Email hoặc số điện thoại">
       <label data-i18n="password">Mật khẩu</label>
       <input id="login-password" type="password" autocomplete="current-password">
       <button id="login-btn" class="btn primary big" data-i18n="login">Đăng nhập</button>
@@ -42,7 +52,7 @@
     </div>
     <p id="login-error" class="error-text"></p>
     <p id="login-success" style="color:var(--ok);font-weight:600"></p>
-    <p class="hint" data-i18n="login_hint">Lần đầu: admin / admin123 — hệ thống sẽ yêu cầu đổi mật khẩu ngay sau khi đăng nhập.</p>
+    <p class="hint">Mỗi người dùng đăng ký tài khoản riêng bằng email hoặc số điện thoại của mình.</p>
   </div>
 </div>
 

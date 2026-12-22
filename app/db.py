@@ -300,7 +300,7 @@ def init_db(seed=True):
     for k, v in DEFAULT_SETTINGS.items():
         if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
             set_setting(k, v)
-    if seed and query_one("SELECT id FROM users LIMIT 1") is None:
+    if seed and query_one("SELECT id FROM pages LIMIT 1") is None:
         _seed()
         with _lock:
             conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -314,20 +314,6 @@ def _seed():
     now = now_utc()
     h = timedelta(hours=1)
     m = timedelta(minutes=1)
-
-    execute(
-        "INSERT INTO users(username,password_hash,display_name,role,must_change_password,created_at)"
-        " VALUES(?,?,?,?,1,?)",
-        ("admin", security.hash_password("admin123"), "Quản trị viên", "admin", iso(now)),
-    )
-    execute(
-        "INSERT INTO users(username,password_hash,display_name,role,permissions,active,"
-        "must_change_password,created_at) VALUES(?,?,?,?,?,1,1,?)",
-        ("nhanvien", security.hash_password("nhanvien123"), "Nhân viên tư vấn", "staff",
-         json.dumps(["dashboard.view", "customers.view", "customers.manage",
-                     "automation.view", "templates.view", "schedule.view",
-                     "history.view"]), iso(now)),
-    )
 
     page_id = execute(
         "INSERT INTO pages(page_id,name,token_enc,mode,status,created_at) VALUES(?,?,?,?,?,?)",
