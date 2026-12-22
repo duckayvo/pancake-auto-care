@@ -1176,6 +1176,12 @@ function templateForm(id) {
     <label>${t("template_body")}</label>
     <textarea id="tf-body" style="min-height:130px">${esc(tpl ? tpl.body : "")}</textarea>
     <p class="hint">${esc(t("variables_hint"))}</p>
+    <label>Ảnh kèm theo mẫu tin (không bắt buộc)</label>
+    <input type="file" id="tf-image" accept="image/*">
+    <div id="tf-image-preview">${tpl && tpl.image_data ?
+      `<img src="${tpl.image_data}" style="max-width:220px;border-radius:12px;margin-top:8px">
+       <button class="btn small danger" onclick="window._tplImage='';document.querySelector('#tf-image-preview').innerHTML=''">Xóa ảnh</button>` : ""}</div>
+    <p class="hint">Ảnh sẽ được gửi ngay sau tin chữ (Pancake không cho gửi chữ và ảnh trong cùng một tin).</p>
     <div class="action-row" style="margin-top:16px">
       <button class="btn" onclick="aiTemplate()">${t("ai_generate_template")}</button>
       <button class="btn primary" onclick="saveTemplate(${id || "null"})">${t("btn_save")}</button>
@@ -1200,6 +1206,17 @@ async function aiTemplate() {
 async function saveTemplate(id) {
   const body = { name: $("#tf-name").value.trim(), category: $("#tf-cat").value,
     style: $("#tf-style").value, body: $("#tf-body").value.trim() };
+  const fileInput = $("#tf-image");
+  if (fileInput && fileInput.files && fileInput.files[0]) {
+    body.image_data = await new Promise(res => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.readAsDataURL(fileInput.files[0]);
+    });
+  } else if (window._tplImage === "") {
+    body.image_data = "";
+  }
+  window._tplImage = undefined;
   try {
     if (id) await api(`/api/templates/${id}`, { method: "PUT", body });
     else await api("/api/templates", { method: "POST", body });

@@ -1,11 +1,11 @@
 {
-  "version": "3.5.0",
+  "version": "3.6.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.5.0: tự động trả lời khách mới nhắn, giữ nguyên chăm sóc khách",
+  "notes": "Bản 3.6.0: mẫu tin nhắn kèm ảnh",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "76120c1f2c4311c2154c22a6b58e00e411e0ebe76afae0daf608d9196c61f114"
+      "sha256": "138203e3f604a08fad0c4d0a297efe2c486219820dcdd053e72b7d843504c7a1"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "654b8c775ae4a4be0f1fa19853f5280b7c277711331b937e89ba2fff644e3211"
+      "sha256": "bc8acaaa5e8076017c86efbe3eb8a02eaa5051d36901c4379d80ebc3b5b1a202"
     },
     {
       "path": "app/engine.py",
-      "sha256": "dbb139d1c15830070a34edd4963e25f588b9e84ef955943d77babcac432c3500"
+      "sha256": "4ff7f488c08e15a4c506effe9242e77f98735b632bee49eff8bac4b8fef64ddd"
     },
     {
       "path": "app/license.py",
@@ -25,7 +25,7 @@
     },
     {
       "path": "app/pancake.py",
-      "sha256": "9ecd73ad09b2333482eb690ea5daac876dd54f23e43983fe69069e5b071954aa"
+      "sha256": "8315ea54972ee15f4f276b7c8aff77ca1c77547333009f0b7bf76dd69e433204"
     },
     {
       "path": "app/security.py",
@@ -37,11 +37,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "f5b9eeb7e454e04e5bfa76e31c500d74db724d7e06220db654397fe69eb0629e"
+      "sha256": "9aa7b735803401553eded3fe38634b118fb91aa71dc9a9f6ab163f1eb5eb175d"
     },
     {
       "path": "static/app.js",
-      "sha256": "4856042f91bdc32fb76be097b67c392f39230bf39e4e29abc55d527430906249"
+      "sha256": "24680bfc80ccac31993a95b624182833a331555526f731475527fa8667d0076c"
     },
     {
       "path": "static/i18n.js",

@@ -874,9 +874,9 @@ class Handler(BaseHTTPRequestHandler):
             if not body.get("name") or not body.get("body"):
                 return self.send_json({"error": "Cần tên và nội dung mẫu tin"}, 400)
             rid = db.execute(
-                "INSERT INTO templates(name,category,style,body,created_at,updated_at) VALUES(?,?,?,?,?,?)",
+                "INSERT INTO templates(name,category,style,body,image_data,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
                 (body["name"], body.get("category", "general"), body.get("style", "friendly"),
-                 body["body"], now, now))
+                 body["body"], body.get("image_data", ""), now, now))
         elif kind == "campaigns":
             if not body.get("name"):
                 return self.send_json({"error": "Cần tên chiến dịch"}, 400)
@@ -914,9 +914,10 @@ class Handler(BaseHTTPRequestHandler):
     def update_row(self, kind, row, body, user, now):
         rid = row["id"]
         if kind == "templates":
-            db.execute("UPDATE templates SET name=?,category=?,style=?,body=?,updated_at=? WHERE id=?",
+            db.execute("UPDATE templates SET name=?,category=?,style=?,body=?,image_data=?,updated_at=? WHERE id=?",
                        (body.get("name", row["name"]), body.get("category", row["category"]),
-                        body.get("style", row["style"]), body.get("body", row["body"]), now, rid))
+                        body.get("style", row["style"]), body.get("body", row["body"]),
+                        body.get("image_data", row.get("image_data", "")), now, rid))
         elif kind == "campaigns":
             db.execute(
                 "UPDATE campaigns SET name=?,page_ids=?,customer_group=?,steps=?,max_followups=?,"

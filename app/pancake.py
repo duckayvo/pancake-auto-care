@@ -98,6 +98,32 @@ class PancakeClient:
             params=params,
         )
 
+    def upload_content(self, filename, data_bytes, content_type="image/jpeg"):
+        import uuid as _uuid
+        boundary = "----pac" + _uuid.uuid4().hex
+        body = (
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+            f"Content-Type: {content_type}\r\n\r\n"
+        ).encode() + data_bytes + f"\r\n--{boundary}--\r\n".encode()
+        url = f"{V1}/pages/{self.page_id}/upload_contents?page_access_token={self.token}"
+        req = urllib.request.Request(url, data=body, method="POST")
+        req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+        req.add_header("User-Agent", "pancake-auto-care/1.0")
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            result = json.loads(resp.read().decode(errors="replace"))
+        if not result.get("id"):
+            raise PancakeError("Tải ảnh lên Pancake thất bại: " + str(result)[:300])
+        return result["id"]
+
+    def send_inbox_image(self, conversation_id, content_id):
+        payload = {"action": "reply_inbox", "content_ids": [content_id]}
+        return self._request(
+            "POST",
+            f"{V1}/pages/{self.page_id}/conversations/{conversation_id}/messages",
+            payload=payload,
+        )
+
     def send_inbox_message(self, conversation_id, text):
         payload = {"action": "reply_inbox", "message": text}
         return self._request(

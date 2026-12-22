@@ -666,6 +666,7 @@ def send_followup(scheduled_row, now=None, manual=False):
         content = generate_ai_message(cust, page_name, campaign.get("ai_style", "friendly"), step)
     else:
         content = ""
+        template_image = ""
         if campaign:
             try:
                 steps = json.loads(campaign.get("steps") or "[]")
@@ -675,6 +676,7 @@ def send_followup(scheduled_row, now=None, manual=False):
             tpl = db.query_one("SELECT * FROM templates WHERE id=?", (tpl_id,)) if tpl_id else None
             if tpl:
                 content = render_template(tpl["body"], cust, page_name)
+                template_image = tpl.get("image_data") or ""
         if not content:
             content = generate_ai_message(cust, page_name, "friendly", step)
 
@@ -690,6 +692,16 @@ def send_followup(scheduled_row, now=None, manual=False):
             client = PancakeClient(page["page_id"], token)
             result = client.send_inbox_message(cust["conversation_id"], content)
             api_response = json.dumps(result)[:500]
+            if template_image.startswith("data:"):
+                # Pancake không cho gửi chữ + ảnh cùng một tin: gửi ảnh ngay sau tin chữ
+                header, b64 = template_image.split(",", 1)
+                ctype = header.split(";")[0].replace("data:", "") or "image/jpeg"
+                ext = ctype.split("/")[-1].replace("jpeg", "jpg")
+                import base64 as _b64
+                content_id = client.upload_content(
+                    f"mau-tin.{ext}", _b64.b64decode(b64), ctype)
+                client.send_inbox_image(cust["conversation_id"], content_id)
+                api_response += " | đã gửi kèm ảnh"
         else:
             api_response = "sandbox: simulated (không gửi thật)"
     except PancakeError as e:
