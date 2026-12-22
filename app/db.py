@@ -284,7 +284,7 @@ def init_db(seed=True):
         tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)").fetchall()]
         if "image_data" not in tcols:
             conn().execute("ALTER TABLE templates ADD COLUMN image_data TEXT NOT NULL DEFAULT ''")
-        for col in ["phone", "assignee", "notes", "birthday"]:
+        for col in ["phone", "assignee", "notes", "birthday", "address", "orders"]:
             if col not in ccols:
                 conn().execute(f"ALTER TABLE customers ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
         if "tags" not in ccols:

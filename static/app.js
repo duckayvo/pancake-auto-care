@@ -5,12 +5,12 @@ let VIEW = "dashboard";
 let CACHE = { pages: [], campaigns: [], templates: [] };
 
 const NAV = [
-  ["dashboard", "▦"], ["customers", "👥"], ["automation", "⚙"], ["campaigns", "🎯"],
+  ["dashboard", "▦"], ["customers", "👥"], ["customer_detail", "🧾"], ["automation", "⚙"], ["campaigns", "🎯"],
   ["templates", "✉"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
   ["pancake", "🔗"], ["users", "👤"], ["settings", "🛠"],
 ];
 const VIEW_PERM = {
-  dashboard: "dashboard.view", customers: "customers.view",
+  dashboard: "dashboard.view", customers: "customers.view", customer_detail: "customers.view",
   automation: "automation.view", campaigns: "campaigns.view",
   templates: "templates.view", schedule: "schedule.view",
   history: "history.view", reports: "reports.view",
@@ -481,6 +481,38 @@ const VIEWS = {
     $("#cust-page").onchange = e => { el.dataset.page = e.target.value; VIEWS.customers(el); };
     $("#cust-from").onchange = e => { el.dataset.from = e.target.value; VIEWS.customers(el); };
     $("#cust-to").onchange = e => { el.dataset.to = e.target.value; VIEWS.customers(el); };
+  },
+
+  async customer_detail(el) {
+    const d = await api("/api/customers?limit=1000");
+    const all = d.customers || [];
+    const bought = all.filter(c => c.order_status === "ordered" || c.status === "purchased");
+    const hasPhone = all.filter(c => !bought.includes(c) && c.phone);
+    const needCare = all.filter(c => !bought.includes(c) && !c.phone);
+    const money = v => Number(v || 0).toLocaleString("vi-VN") + "đ";
+    const ordersText = c => {
+      try {
+        const orders = JSON.parse(c.orders || "[]");
+        if (!orders.length) return "—";
+        return orders.map(o => (o.items || []).join(", ") +
+          (o.total ? ` (${money(o.total)})` : "")).join("<br>");
+      } catch (e) { return "—"; }
+    };
+    const section = (title, rows, cols) => `
+      <div class="card"><h3>${title} (${rows.length})</h3>
+      <div class="table-wrap"><table><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(c => `<tr class="clickable" onclick="openCustomer(${c.id})">
+        <td><b>${esc(c.name)}</b><br><span class="muted">${esc(c.page_name || "")}</span></td>
+        <td>${c.phone ? esc(c.phone) : "—"}</td>
+        ${title.startsWith("Đã mua") ? `<td>${esc(c.address || "—")}</td><td>${ordersText(c)}</td>` : ""}
+        <td>${fmtTime(c.last_customer_at)}</td>
+        <td>${statusBadge(c.status)}</td></tr>`).join("")
+        || `<tr><td colspan="6" class="empty">${t("empty_data")}</td></tr>`}
+      </tbody></table></div></div>`;
+    el.innerHTML =
+      section("Đã mua hàng", bought, ["Khách hàng", "Số điện thoại", "Địa chỉ", "Đơn hàng đã mua", "Nhắn cuối", "Trạng thái"]) +
+      section("Chưa mua hàng nhưng có số điện thoại", hasPhone, ["Khách hàng", "Số điện thoại", "Nhắn cuối", "Trạng thái"]) +
+      section("Chưa mua hàng cần chăm sóc", needCare, ["Khách hàng", "Số điện thoại", "Nhắn cuối", "Trạng thái"]);
   },
 
   async automation(el) {

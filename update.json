@@ -1,11 +1,11 @@
 {
-  "version": "3.7.0",
+  "version": "3.8.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.7.0: đồng bộ SĐT, nhân viên phụ trách, ghi chú, sinh nhật từ Pancake",
+  "notes": "Bản 3.8.0: mục Chi tiết khách hàng theo nhóm mua hàng",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "84746b20a3a72f6ff85a629706e50507c1bd200907456b76dd808a2a5ca0efba"
+      "sha256": "88206afd2d9b56ca71466c85d1ed1421b1db0e78fa00072697918fb8a9ac54ef"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "e4d5c359a4d6b30f2b7d6e4383cb1fd5dce51d69e3072d2bb211b0b293d01bcf"
+      "sha256": "50d0552fec5ac4ab4c38c996d1bd186d99e454d1d66dc71b8fad0f744ed7e8ab"
     },
     {
       "path": "app/engine.py",
-      "sha256": "540698e67203e5fbb14a1a558b13136ac53db2db5981ba70cc26270a26336541"
+      "sha256": "2649ad2c2840d5f79a2cb6a25ccc456b2fd97a62baa7d49b7e91209b907ca49e"
     },
     {
       "path": "app/license.py",
@@ -41,11 +41,11 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "84a5fd6b67233e40f928147dac15a707a517703613d3d903fcdd6ec6102954bb"
+      "sha256": "d9e5cd8c7bf0106d6013947d50b4974062ee9ea86b460dd2e88ea2bff7bb770f"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "0d4f626278c6c0fc4c66b0ee22d0e026ea8e7ef7f713e7f2e5324589d8d205a6"
+      "sha256": "442cfbad644e7e9cc6e3b7cef1c329c8007460e1b051d7f3aa96a23555b4096f"
     },
     {
       "path": "static/index.html",

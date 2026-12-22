@@ -892,6 +892,35 @@ def sync_page(page):
             updates["notes"] = notes
         if birthday and birthday != existing.get("birthday"):
             updates["birthday"] = birthday
+        orders_raw = pc.get("recent_orders") or []
+        if orders_raw:
+            orders = []
+            address = ""
+            for o in orders_raw if isinstance(orders_raw, list) else []:
+                if not isinstance(o, dict):
+                    continue
+                items = o.get("items") or o.get("order_items") or []
+                item_names = []
+                for it in items if isinstance(items, list) else []:
+                    if isinstance(it, dict):
+                        nm = (it.get("variation_info") or {}).get("name") or it.get("name") or ""
+                        qty = it.get("quantity") or 1
+                        if nm:
+                            item_names.append(f"{nm} x{qty}")
+                total = o.get("total_price") or o.get("total") or o.get("cod") or 0
+                orders.append({"items": item_names, "total": total,
+                               "status": o.get("status") or ""})
+                ship = o.get("shipping_address") or {}
+                if isinstance(ship, dict):
+                    address = ship.get("full_address") or ship.get("address") or address
+                address = o.get("shipping_address_full") or address
+            orders_json = json.dumps(orders, ensure_ascii=False)
+            if orders_json != (existing.get("orders") or ""):
+                updates["orders"] = orders_json
+            if address and address != existing.get("address"):
+                updates["address"] = str(address)
+            if orders and existing.get("order_status") != "ordered":
+                updates["order_status"] = "ordered"
         if updates:
             sets = ", ".join(f"{k}=?" for k in updates)
             db.execute(f"UPDATE customers SET {sets} WHERE id=?",
