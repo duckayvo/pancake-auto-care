@@ -1,11 +1,11 @@
 {
-  "version": "3.9.4",
+  "version": "3.9.5",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Sua loi anh trong doan chat: nap lai anh hoi thoai cu, doc anh tu moi dinh dang Pancake, bo ma HTML",
+  "notes": "Bản 3.9.5: nạp toàn bộ lịch sử tin nhắn mỗi hội thoại",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "aa77303aac98eddf36b60c556bb4f1252b4829be76a80d94853a5a2ecd1f0766"
+      "sha256": "f4e2d005055b0f8cc4e1c26c3de3e19c07d5fec9eb3d2a2a110c3e3d780f30eb"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "14648868ef9a4c426b666cce65bc380c10eda46c63634905213a708afc223d87"
+      "sha256": "cf8dd705ce3ccbfc4ff92c72305fbf50066943ede0ee1106cc8a0260356b9143"
     },
     {
       "path": "app/license.py",

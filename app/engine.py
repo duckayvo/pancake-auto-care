@@ -996,11 +996,26 @@ def sync_page(page):
         # Đọc tin nhắn để xác định người nhắn cuối + phát hiện khách trả lời.
         # Chỉ ghi conv_hash SAU khi đọc thành công, lỗi API thì vòng sau thử lại.
         try:
-            msg_data = client.get_messages(conv_id)
+            # Nạp TOÀN BỘ lịch sử hội thoại: Pancake trả 30 tin/lần,
+            # dùng current_count để lấy tiếp các tin cũ hơn cho đến hết.
+            msgs = []
+            seen_ids = set()
+            current_count = None
+            for _round in range(40):  # tối đa 1200 tin/hội thoại
+                msg_data = client.get_messages(conv_id, current_count=current_count)
+                batch = msg_data.get("messages", []) if isinstance(msg_data, dict) else []
+                new_batch = [m for m in batch if str(m.get("id") or "") not in seen_ids]
+                if not new_batch:
+                    break
+                for m in new_batch:
+                    seen_ids.add(str(m.get("id") or ""))
+                msgs.extend(new_batch)
+                if len(batch) < 30:
+                    break
+                current_count = len(msgs)
         except PancakeError:
             continue
         db.execute("UPDATE customers SET conv_hash=? WHERE id=?", (conv_hash, existing["id"]))
-        msgs = msg_data.get("messages", []) if isinstance(msg_data, dict) else []
         known = {r["external_id"] for r in db.query(
             "SELECT external_id FROM messages WHERE customer_id=? AND external_id IS NOT NULL",
             (existing["id"],))}
