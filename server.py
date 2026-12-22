@@ -259,6 +259,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     pass
             return self.send_json({"tags": sorted(tags)})
+        if path == "/api/ai-drafts" or re.match(r"^/api/ai-drafts/\d+/(approve|reject)$", path):
+            return self.ai_draft_routes(method, path, body, user)
         if path == "/api/products" or re.match(r"^/api/products/\d+$", path):
             return self.product_routes(method, path, body, user)
         if path == "/api/brands" or re.match(r"^/api/brands/\d+$", path):
@@ -797,6 +799,43 @@ class Handler(BaseHTTPRequestHandler):
             db.query_one("SELECT * FROM customers WHERE id=?", (cid,)))})
 
     # ---- CRUD chiến dịch / mẫu tin / Page
+    def ai_draft_routes(self, method, path, body, user):
+        if method == "GET":
+            rows = db.query(
+                "SELECT d.*, c.name AS customer_name FROM ai_drafts d "
+                "JOIN customers c ON c.id=d.customer_id WHERE d.status='pending' "
+                "ORDER BY d.id DESC LIMIT 100")
+            return self.send_json({"drafts": rows})
+        m = re.match(r"^/api/ai-drafts/(\d+)/(approve|reject)$", path)
+        if m and method == "POST":
+            draft = db.query_one("SELECT * FROM ai_drafts WHERE id=?", (int(m.group(1)),))
+            if not draft or draft["status"] != "pending":
+                return self.send_json({"error": "Nháp không còn chờ duyệt."}, 404)
+            if m.group(2) == "reject":
+                db.execute("UPDATE ai_drafts SET status='rejected' WHERE id=?", (draft["id"],))
+                return self.send_json({"ok": True})
+            cust = db.query_one("SELECT * FROM customers WHERE id=?", (draft["customer_id"],))
+            page = db.query_one("SELECT * FROM pages WHERE id=?", (cust["page_ref"],)) if cust else None
+            content = (body.get("content") or draft["draft"]).strip()
+            dry_run = db.get_setting("dry_run", "1") == "1"
+            status = "dry_run" if dry_run else "success"
+            try:
+                if not dry_run and page and page.get("mode") == "live":
+                    from app.pancake import PancakeClient
+                    token = security.decrypt_secret(page["token_enc"])
+                    PancakeClient(page["page_id"], token).send_inbox_message(
+                        cust["conversation_id"], content)
+            except Exception as e:
+                return self.send_json({"error": f"Gửi thất bại: {e}"}, 502)
+            db.execute("UPDATE ai_drafts SET status='approved', draft=? WHERE id=?",
+                       (content, draft["id"]))
+            db.execute(
+                "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+                " VALUES(?,NULL,0,?,?,?,?)",
+                (cust["id"], content, db.iso(db.now_utc()), status, db.iso(db.now_utc())))
+            return self.send_json({"ok": True, "status": status})
+        return self.send_json({"error": "Không hỗ trợ thao tác này."}, 405)
+
     def product_routes(self, method, path, body, user):
         now = db.iso(db.now_utc())
         m = re.match(r"^/api/products/(\d+)$", path)
@@ -1101,7 +1140,7 @@ class Handler(BaseHTTPRequestHandler):
     def get_settings(self):
         keys = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
                 "poll_interval_seconds", "max_sends_per_tick", "send_gap_seconds", "vary_icons", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
-                "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge"]
+                "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge", "auto_reply_mode"]
         out = {k: db.get_setting(k) for k in keys}
         out["ai_api_key_set"] = bool(security.decrypt_secret(db.get_setting("ai_api_key_enc")))
         out["webhook_secret_set"] = bool(security.decrypt_secret(db.get_setting("webhook_secret_enc")))
@@ -1113,7 +1152,7 @@ class Handler(BaseHTTPRequestHandler):
     def put_settings(self, body, user):
         allowed = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
                    "poll_interval_seconds", "max_sends_per_tick", "send_gap_seconds", "vary_icons", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
-                   "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge"]
+                   "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge", "auto_reply_mode"]
         for k in allowed:
             if k in body:
                 if k == "update_url" and not lic.is_owner():

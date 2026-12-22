@@ -1072,6 +1072,33 @@ def _set_capability(page_id, key, value):
                (json.dumps(caps, ensure_ascii=False), page_id))
 
 
+INTENT_RULES = [
+    ("complaint", ["khiếu nại", "phàn nàn", "lừa", "tệ", "thất vọng"]),
+    ("refund_return", ["hoàn tiền", "trả hàng", "đổi trả"]),
+    ("human_support", ["gặp nhân viên", "gọi điện", "số điện thoại", "tư vấn viên"]),
+    ("wholesale", ["sỉ", "đại lý", "nhà phân phối", "ctv", "cộng tác viên"]),
+    ("price", ["giá", "bao nhiêu", "tiền"]),
+    ("promotion", ["khuyến mãi", "giảm giá", "ưu đãi", "freeship", "miễn phí ship"]),
+    ("shipping", ["ship", "giao", "vận chuyển", "bao lâu nhận"]),
+    ("payment", ["thanh toán", "chuyển khoản", "cod", "trả tiền"]),
+    ("usage", ["cách dùng", "sử dụng", "dùng sao", "hướng dẫn"]),
+    ("ingredients", ["thành phần", "nguyên liệu", "chiết xuất"]),
+    ("comparison", ["so sánh", "khác nhau", "tốt hơn"]),
+    ("order_status", ["đơn của", "kiểm tra đơn", "đơn hàng đâu"]),
+    ("purchase", ["đặt hàng", "chốt đơn", "mình lấy", "cho mình đặt", "mua"]),
+    ("hesitation", ["để suy nghĩ", "chưa chắc", "phân vân", "đắt"]),
+    ("greeting", ["xin chào", "chào shop", "hello", "hi shop"]),
+]
+
+
+def classify_intent(text):
+    q = (text or "").lower()
+    for intent, keywords in INTENT_RULES:
+        if any(k in q for k in keywords):
+            return intent
+    return "product_inquiry" if len(q) > 3 else "unclassified"
+
+
 HANDOFF_KEYWORDS = ["khiếu nại", "phàn nàn", "lừa", "hoàn tiền", "trả hàng",
                     "gặp nhân viên", "gọi điện", "số điện thoại"]
 
@@ -1157,6 +1184,9 @@ def maybe_auto_reply(page, customer, body, when):
         if last_reply and (now - last_reply).total_seconds() < 60:
             return
     q = (body or "").lower()
+    intent = classify_intent(body)
+    if customer.get("ai_mode") == "takeover":
+        return
     if any(k in q for k in HANDOFF_KEYWORDS):
         db.execute(
             "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
@@ -1165,6 +1195,13 @@ def maybe_auto_reply(page, customer, body, when):
              db.iso(now), db.iso(now)))
         return
     content = personalize_message(generate_auto_reply(customer, body, page), customer, 0)
+    # Chế độ duyệt trước khi gửi: lưu nháp chờ nhân viên phê duyệt
+    if db.get_setting("auto_reply_mode", "auto") == "review" or customer.get("ai_mode") == "review":
+        db.execute(
+            "INSERT INTO ai_drafts(customer_id,question,intent,draft,status,created_at)"
+            " VALUES(?,?,?,?,'pending',?)",
+            (customer["id"], body or "", intent, content, db.iso(now)))
+        return
     dry_run = db.get_setting("dry_run", "1") == "1"
     status, api_response = "success", ""
     try:

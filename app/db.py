@@ -117,6 +117,15 @@ CREATE TABLE IF NOT EXISTS products(
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ai_drafts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL,
+  question TEXT NOT NULL DEFAULT '',
+  intent TEXT NOT NULL DEFAULT '',
+  draft TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS campaigns(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -249,6 +258,7 @@ DEFAULT_SETTINGS = {
     "data_retention_days": "365",
     "optout_keywords": "dừng nhắn,không nhắn nữa,đừng nhắn,stop,unsubscribe,hủy đăng ký",
     "auto_reply_enabled": "0",
+    "auto_reply_mode": "auto",
     "auto_reply_knowledge": "",
     "order_keywords": "đặt hàng,chốt đơn,mình lấy,lấy 1,lấy một,order,cho mình đặt",
 }
@@ -312,7 +322,7 @@ def init_db(seed=True):
         tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)").fetchall()]
         if "image_data" not in tcols:
             conn().execute("ALTER TABLE templates ADD COLUMN image_data TEXT NOT NULL DEFAULT ''")
-        for col in ["phone", "assignee", "notes", "birthday", "address", "orders"]:
+        for col in ["phone", "assignee", "notes", "birthday", "address", "orders", "ai_mode"]:
             if col not in ccols:
                 conn().execute(f"ALTER TABLE customers ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
         if "tags" not in ccols:

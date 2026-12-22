@@ -891,6 +891,12 @@ const VIEWS = {
           <button class="btn primary" style="margin-top:16px" onclick="saveSettings()">${t("btn_save")}</button>
         </div>
         <div class="card"><h3>Tự động trả lời khách hàng</h3>
+          <label>Chế độ AI</label>
+          <select id="set-auto-mode">
+            <option value="auto" ${s.auto_reply_mode !== "review" ? "selected" : ""}>Tự động gửi ngay</option>
+            <option value="review" ${s.auto_reply_mode === "review" ? "selected" : ""}>Soạn nháp, nhân viên duyệt mới gửi</option>
+          </select>
+          <div id="ai-drafts-box" style="margin:12px 0"></div>
           <label>Bật tự động trả lời khi khách nhắn tin</label>
           <select id="set-auto-reply">
             <option value="1" ${s.auto_reply_enabled === "1" ? "selected" : ""}>Bật</option>
@@ -926,6 +932,7 @@ const VIEWS = {
         </div>
       </div>${auditHtml}`;
     syncThemeSetting();
+    if (typeof loadAiDrafts === "function") loadAiDrafts();
     api("/api/me").then(d => { const v = $("#app-version"); if (v) v.textContent = d.version || ""; }).catch(() => {});
   },
 };
@@ -1065,6 +1072,7 @@ async function saveSettings() {
       vary_icons: ($("#set-vary-icons") || {}).value || "1",
       poll_interval_seconds: $("#set-poll").value,
       data_retention_days: $("#set-retention").value,
+      auto_reply_mode: ($("#set-auto-mode") || {}).value || "auto",
       auto_reply_enabled: ($("#set-auto-reply") || {}).value || "0",
       auto_reply_knowledge: ($("#set-auto-knowledge") || {}).value || "",
       ai_provider: $("#set-ai-provider").value,
@@ -1517,5 +1525,34 @@ async function createProduct() {
 async function deleteProduct(id) {
   if (!confirm("Xóa sản phẩm này khỏi catalog?")) return;
   try { await api("/api/products/" + id, { method: "DELETE" }); go("products"); }
+  catch (e) { toast(e.message); }
+}
+
+async function loadAiDrafts() {
+  const box = document.querySelector("#ai-drafts-box");
+  if (!box) return;
+  try {
+    const d = await api("/api/ai-drafts");
+    if (!d.drafts.length) { box.innerHTML = '<p class="muted">Không có nháp AI nào chờ duyệt.</p>'; return; }
+    box.innerHTML = "<h4>Nháp AI chờ duyệt (" + d.drafts.length + ")</h4>" + d.drafts.map(x => `
+      <div class="card" style="margin:8px 0">
+        <b>${esc(x.customer_name)}</b> <span class="badge b-pending">${esc(x.intent)}</span>
+        <p class="muted">Khách hỏi: ${esc(x.question)}</p>
+        <textarea id="draft-${x.id}" style="min-height:70px">${esc(x.draft)}</textarea>
+        <div class="action-row" style="margin-top:8px">
+          <button class="btn small primary" onclick="approveDraft(${x.id})">Duyệt và gửi</button>
+          <button class="btn small danger" onclick="rejectDraft(${x.id})">Bỏ nháp</button>
+        </div></div>`).join("");
+  } catch (e) { box.innerHTML = ""; }
+}
+async function approveDraft(id) {
+  try {
+    await api("/api/ai-drafts/" + id + "/approve", { method: "POST",
+      body: { content: document.querySelector("#draft-" + id).value } });
+    toast(t("saved")); loadAiDrafts();
+  } catch (e) { toast(e.message); }
+}
+async function rejectDraft(id) {
+  try { await api("/api/ai-drafts/" + id + "/reject", { method: "POST", body: {} }); loadAiDrafts(); }
   catch (e) { toast(e.message); }
 }
