@@ -297,12 +297,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.put_settings(body, user)
         if method == "GET" and path == "/api/update/check":
             try:
-                return self.send_json(updater.check_update(db.get_setting("update_url")))
+                return self.send_json(updater.check_update(db.get_setting("update_url") or "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json"))
             except Exception as e:
                 return self.send_json({"error": f"Không kiểm tra được cập nhật: {e}"}, 400)
         if method == "POST" and path == "/api/update/apply":
             try:
-                result = updater.apply_update(db.get_setting("update_url"))
+                result = updater.apply_update(db.get_setting("update_url") or "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json")
             except Exception as e:
                 return self.send_json({"error": f"Cập nhật thất bại: {e}"}, 400)
             db.audit(user["id"], "apply_update", json.dumps(result, ensure_ascii=False))

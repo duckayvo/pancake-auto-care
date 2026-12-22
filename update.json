@@ -1,11 +1,11 @@
 {
-  "version": "3.2.3",
+  "version": "3.2.4",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.2.3: sửa lỗi lên lịch chiến dịch khách cũ",
+  "notes": "Bản 3.2.4: tự khôi phục địa chỉ cập nhật mặc định",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "8bac95a38f37afadb73bad656f4abdeaea9a73b43bc160a8ba2282b5d61018cf"
+      "sha256": "da37b62b234fc08c3abe13174a58e80da0d1c4cfc5dcf4378e9317e81d4f5c3d"
     },
     {
       "path": "app/__init__.py",
@@ -37,7 +37,7 @@
     },
     {
       "path": "server.py",
-      "sha256": "9e148d8424c23aa02ee383f9d3b647b68e5841c6388097b628481c206e4f3b2a"
+      "sha256": "b86b642f0c0fc766c683d8a29819837649e10e43ceed651ade1d501c39ff4bfd"
     },
     {
       "path": "static/app.js",
