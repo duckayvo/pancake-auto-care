@@ -1,11 +1,11 @@
 {
-  "version": "4.5.0",
+  "version": "4.6.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 4.5.0 Phase 7: giờ yên lặng và giới hạn gửi mỗi Page",
+  "notes": "Bản 4.6.0 Phase 8: AI Lab thử nghiệm trả lời",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "195790f73af85f22cd306965e5fa5f5a73399c51b74065aa3ee1d4d571d6eef4"
+      "sha256": "656cd3a27fe3b73475a1fc9becaf4a4d06d25b482904d8dab14429787a23657d"
     },
     {
       "path": "app/__init__.py",
@@ -37,15 +37,15 @@
     },
     {
       "path": "server.py",
-      "sha256": "47d7d8bed4b476268589085f1b5cb081ef38feeefb00a199315552e5277b95c3"
+      "sha256": "b704d794de4efbe230e3979d110c36f1e67f6362eb9dd3ae8505d9c812a083a6"
     },
     {
       "path": "static/app.js",
-      "sha256": "8e494a0e1bd9fb3ce23dd8306d1aa6038ba219ac0775c8845e7bbf08845109ac"
+      "sha256": "a2cc4db3452ddbe77fe3fa99585a153c2548bb9f9497df019b6280a633f7f845"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "0c67486eb32a1beeb7e83657b037ee9b7b1f869eb94e669673d5e8cc7c1ca299"
+      "sha256": "37925b318260e5bb7503ec6c7745b418302b9bcf9101898d4c3aa9e7b99945a4"
     },
     {
       "path": "static/index.html",

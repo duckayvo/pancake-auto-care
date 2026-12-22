@@ -6,7 +6,7 @@ let CACHE = { pages: [], campaigns: [], templates: [] };
 
 const NAV = [
   ["dashboard", "▦"], ["customers", "👥"], ["customer_detail", "🧾"], ["automation", "⚙"], ["campaigns", "🎯"],
-  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["orders", "🧾"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
+  ["templates", "✉"], ["brands", "🏷"], ["products", "📦"], ["orders", "🧾"], ["ailab", "🧪"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
   ["pancake", "🔗"], ["users", "👤"], ["settings", "🛠"],
 ];
 const VIEW_PERM = {
@@ -595,6 +595,21 @@ const VIEWS = {
         <button class="btn small danger" onclick="orderDraftAction(${o.id},'cancel')">Hủy</button>` : ""}</td></tr>`).join("")
         || '<tr><td colspan="7" class="empty">Chưa có đơn nháp nào.</td></tr>'}
       </tbody></table></div></div>`;
+  },
+
+  async ailab(el) {
+    const b = await api("/api/brands");
+    el.innerHTML = `<div class="card"><h3>AI Lab — thử nghiệm trả lời</h3>
+      <p class="hint">Nhập câu hỏi mẫu của khách, chọn thương hiệu, xem AI phân loại ý định và soạn trả lời thế nào. Đây là môi trường thử, không gửi tin cho khách thật.</p>
+      <label>Thương hiệu</label><select id="lab-brand">
+        <option value="">Kiến thức chung</option>
+        ${b.brands.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}
+      </select>
+      <label>Câu hỏi mẫu</label>
+      <textarea id="lab-question" style="min-height:80px" placeholder="Ví dụ: kem này giá bao nhiêu, ship về Hà Nội mất mấy ngày?"></textarea>
+      <button class="btn primary" style="margin-top:12px" onclick="runAiLab()">Chạy thử</button>
+      <div id="lab-result" style="margin-top:16px"></div>
+    </div>`;
   },
 
   async automation(el) {
@@ -1588,4 +1603,17 @@ async function rejectDraft(id) {
 async function orderDraftAction(id, action) {
   try { await api("/api/order-drafts/" + id + "/" + action, { method: "POST", body: {} }); go("orders"); }
   catch (e) { toast(e.message); }
+}
+
+async function runAiLab() {
+  const box = document.querySelector("#lab-result");
+  try {
+    const r = await api("/api/ai-lab/test", { method: "POST", body: {
+      question: document.querySelector("#lab-question").value,
+      brand_id: document.querySelector("#lab-brand").value ?
+        Number(document.querySelector("#lab-brand").value) : null } });
+    box.innerHTML = `<p>Ý định: <span class="badge b-pending">${esc(r.intent)}</span>
+      Quyết định: <b>${r.decision === "ESCALATE_TO_HUMAN" ? "Chuyển nhân viên" : "AI tự trả lời"}</b></p>
+      <div class="msg system" style="max-width:100%">${esc(r.reply)}</div>`;
+  } catch (e) { box.innerHTML = `<p class="error-text">${esc(e.message)}</p>`; }
 }

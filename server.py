@@ -259,6 +259,19 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     pass
             return self.send_json({"tags": sorted(tags)})
+        if method == "POST" and path == "/api/ai-lab/test":
+            question = (body.get("question") or "").strip()
+            if not question:
+                return self.send_json({"error": "Hãy nhập câu hỏi mẫu."}, 400)
+            brand_id = body.get("brand_id")
+            page = {"brand_id": brand_id} if brand_id else None
+            sample = {"name": body.get("customer_name") or "Khách mẫu", "gender": ""}
+            intent = engine.classify_intent(question)
+            reply = engine.personalize_message(
+                engine.generate_auto_reply(sample, question, page), sample, 0)
+            escalate = intent in ("complaint", "refund_return", "human_support")
+            return self.send_json({"intent": intent, "reply": reply,
+                                   "decision": "ESCALATE_TO_HUMAN" if escalate else "AUTO_REPLY"})
         if path == "/api/order-drafts" or re.match(r"^/api/order-drafts/\d+/(confirm|cancel)$", path):
             return self.order_draft_routes(method, path, body, user)
         if path == "/api/ai-drafts" or re.match(r"^/api/ai-drafts/\d+/(approve|reject)$", path):
