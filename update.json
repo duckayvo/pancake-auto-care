@@ -1,11 +1,11 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 2.6.0: xưng hô anh/chị theo giới tính + tên khách, icon riêng từng khách, gửi cách nhau 7 giây, giãn nhịp gửi",
+  "notes": "Bản 2.6.1: sửa lỗi dùng nhầm máy chủ bản cũ còn chạy nền",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "6693435eadb673dda297a0652d241e293e361200bc40db949cf2501d18dd01ee"
+      "sha256": "a3fbebb0fe4c012038eceff3148b1602c7da8942fcfe1d563c1de6d377558ae5"
     },
     {
       "path": "app/__init__.py",

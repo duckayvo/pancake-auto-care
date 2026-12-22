@@ -14,7 +14,7 @@ use tauri::{
     Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
 
-const PORT: u16 = 5070;
+const PORT: u16 = 5071; // doi cong de khong dung nham may chu ban cu con chay nen
 
 struct ServerProcess(Mutex<Option<Child>>);
 
