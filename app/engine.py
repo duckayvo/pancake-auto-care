@@ -305,6 +305,27 @@ def eligibility(customer, campaign=None, now=None, check_hours=True):
         return False, "excluded"
     if customer.get("paused"):
         return False, "paused"
+    if check_hours:
+        # Giờ yên lặng: không gửi tin chăm sóc ban đêm
+        offset = int(db.get_setting("timezone_offset_hours", "7") or 7)
+        local = now + timedelta(hours=offset)
+        cur = local.strftime("%H:%M")
+        qs = db.get_setting("quiet_start", "22:00")
+        qe = db.get_setting("quiet_end", "07:00")
+        if qs and qe and qs != qe:
+            in_quiet = (cur >= qs or cur < qe) if qs > qe else (qs <= cur < qe)
+            if in_quiet:
+                return False, "outside_send_hours"
+        # Giới hạn gửi mỗi Page mỗi ngày (0 = không giới hạn)
+        limit = int(db.get_setting("daily_limit_per_page", "0") or 0)
+        if limit > 0 and customer.get("page_ref"):
+            today = local.strftime("%Y-%m-%d")
+            sent_today = db.query_one(
+                "SELECT COUNT(*) n FROM history h JOIN customers c ON c.id=h.customer_id "
+                "WHERE c.page_ref=? AND h.status='success' AND substr(h.created_at,1,10)=?",
+                (customer["page_ref"], today))
+            if sent_today and sent_today["n"] >= limit:
+                return False, "outside_send_hours"
     if not care_all():
         if customer.get("resolved"):
             return False, "resolved"

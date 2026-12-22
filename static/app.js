@@ -921,6 +921,12 @@ const VIEWS = {
             <option value="1" ${s.auto_reply_enabled === "1" ? "selected" : ""}>Bật</option>
             <option value="0" ${s.auto_reply_enabled !== "1" ? "selected" : ""}>Tắt</option>
           </select>
+          <div class="form-grid">
+            <div><label>Giờ yên lặng bắt đầu</label><input id="set-quiet-start" type="time" value="${esc(s.quiet_start || "22:00")}"></div>
+            <div><label>Giờ yên lặng kết thúc</label><input id="set-quiet-end" type="time" value="${esc(s.quiet_end || "07:00")}"></div>
+            <div><label>Tối đa tin chăm sóc mỗi Page mỗi ngày (0 = không giới hạn)</label>
+            <input id="set-daily-limit" type="number" min="0" value="${esc(s.daily_limit_per_page || "0")}"></div>
+          </div>
           <label>Kiến thức sản phẩm và chính sách (mỗi dòng một ý: tên sản phẩm, giá, công dụng, giao hàng, đổi trả)</label>
           <textarea id="set-auto-knowledge" style="min-height:140px"
             placeholder="Ví dụ:&#10;Kem Much Moore 250g giá 350.000đ, dưỡng ẩm sâu&#10;Giao hàng toàn quốc 2-4 ngày, freeship đơn từ 500.000đ&#10;Đổi trả trong 7 ngày nếu lỗi sản xuất">${esc(s.auto_reply_knowledge || "")}</textarea>
@@ -1092,6 +1098,9 @@ async function saveSettings() {
       poll_interval_seconds: $("#set-poll").value,
       data_retention_days: $("#set-retention").value,
       auto_reply_mode: ($("#set-auto-mode") || {}).value || "auto",
+      quiet_start: ($("#set-quiet-start") || {}).value || "22:00",
+      quiet_end: ($("#set-quiet-end") || {}).value || "07:00",
+      daily_limit_per_page: ($("#set-daily-limit") || {}).value || "0",
       auto_reply_enabled: ($("#set-auto-reply") || {}).value || "0",
       auto_reply_knowledge: ($("#set-auto-knowledge") || {}).value || "",
       ai_provider: $("#set-ai-provider").value,

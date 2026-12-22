@@ -272,6 +272,9 @@ DEFAULT_SETTINGS = {
     "optout_keywords": "dừng nhắn,không nhắn nữa,đừng nhắn,stop,unsubscribe,hủy đăng ký",
     "auto_reply_enabled": "0",
     "auto_reply_mode": "auto",
+    "quiet_start": "22:00",
+    "quiet_end": "07:00",
+    "daily_limit_per_page": "0",
     "auto_reply_knowledge": "",
     "order_keywords": "đặt hàng,chốt đơn,mình lấy,lấy 1,lấy một,order,cho mình đặt",
 }
