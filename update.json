@@ -1,11 +1,11 @@
 {
-  "version": "3.8.0",
+  "version": "3.8.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.8.0: mục Chi tiết khách hàng theo nhóm mua hàng",
+  "notes": "Sửa đồng bộ tên thẻ Pancake (loại trừ CHỐT ĐƠN), tự động trả lời không gửi dồn, chi tiết khách hàng hiện đủ 1000 khách",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "88206afd2d9b56ca71466c85d1ed1421b1db0e78fa00072697918fb8a9ac54ef"
+      "sha256": "8366b0a6a2bd18fbaf821765e4908b8408fbafe3ba962e7d6b32b8b9e0486254"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "2649ad2c2840d5f79a2cb6a25ccc456b2fd97a62baa7d49b7e91209b907ca49e"
+      "sha256": "ab6a35bd594747317fbada2d14a15d2c8a1de9d8be74d379fa02b86fa53ed52d"
     },
     {
       "path": "app/license.py",
@@ -25,7 +25,7 @@
     },
     {
       "path": "app/pancake.py",
-      "sha256": "8315ea54972ee15f4f276b7c8aff77ca1c77547333009f0b7bf76dd69e433204"
+      "sha256": "ed4d00fd27dc50bd7a9cc00eb9484e33e6074d367ef3d4bfb30e6002cd8f2c0c"
     },
     {
       "path": "app/security.py",
@@ -37,7 +37,7 @@
     },
     {
       "path": "server.py",
-      "sha256": "9aa7b735803401553eded3fe38634b118fb91aa71dc9a9f6ab163f1eb5eb175d"
+      "sha256": "fda49d74e938121c08b2b74da9ab624f62285bd981303ae62d53ec602889de62"
     },
     {
       "path": "static/app.js",

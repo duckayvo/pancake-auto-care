@@ -80,7 +80,7 @@ class PancakeClient:
         return {"ok": True, "conversation_count": len(convs)}
 
     def list_tags(self):
-        return self._request("GET", f"{BASE_V1}/pages/{self.page_id}/tags")
+        return self._request("GET", f"{V1}/pages/{self.page_id}/tags")
 
     def list_conversations(self, last_conversation_id=None):
         params = {}

@@ -682,7 +682,11 @@ class Handler(BaseHTTPRequestHandler):
         sort = qs.get("sort", "next_followup_at")
         if sort not in ("next_followup_at", "last_customer_at", "last_staff_at", "name", "followups_sent"):
             sort = "next_followup_at"
-        sql += f" ORDER BY updated_at DESC LIMIT 200"
+        try:
+            limit = max(1, min(1000, int(qs.get("limit") or 200)))
+        except (TypeError, ValueError):
+            limit = 200
+        sql += f" ORDER BY updated_at DESC LIMIT {limit}"
         rows = [public_customer(c) for c in db.query(sql, params)]
         return self.send_json({"customers": rows})
 

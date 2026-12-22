@@ -999,11 +999,30 @@ def maybe_auto_reply(page, customer, body, when):
     """Tự động trả lời khách mới nhắn (chỉ tin mới trong 10 phút, tránh trả lời tồn đọng)."""
     if db.get_setting("auto_reply_enabled", "0") != "1":
         return
-    if customer.get("blocked") or customer.get("opted_out") or customer.get("paused"):
+    if customer.get("blocked") or customer.get("opted_out") or customer.get("paused") \
+            or customer.get("excluded"):
+        return
+    if not (body or "").strip():
         return
     now = db.now_utc()
     if when and (now - when).total_seconds() > 600:
         return
+    # Nhân viên đã trả lời sau tin này rồi thì app nhường, không gửi chồng.
+    fresh = db.query_one(
+        "SELECT last_staff_at FROM customers WHERE id=?", (customer["id"],)) or {}
+    staff_at = db.parse_iso(fresh.get("last_staff_at"))
+    if staff_at and when and staff_at >= when:
+        return
+    # Khách nhắn nhiều tin ngắn liên tiếp: chỉ trả lời một lần mỗi phút,
+    # tránh app gửi dồn nhiều câu trả lời cho cùng một lượt hỏi.
+    recent = db.query_one(
+        "SELECT created_at FROM history WHERE customer_id=? AND campaign_id IS NULL"
+        " AND step=0 AND status IN ('success','dry_run') ORDER BY id DESC LIMIT 1",
+        (customer["id"],))
+    if recent:
+        last_reply = db.parse_iso(recent.get("created_at"))
+        if last_reply and (now - last_reply).total_seconds() < 60:
+            return
     q = (body or "").lower()
     if any(k in q for k in HANDOFF_KEYWORDS):
         db.execute(
