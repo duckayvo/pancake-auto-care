@@ -1,11 +1,11 @@
 {
-  "version": "3.9.5",
+  "version": "4.0.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.9.5: nạp toàn bộ lịch sử tin nhắn mỗi hội thoại",
+  "notes": "Bản 4.0.0 Phase 2: quản lý thương hiệu, gán Fanpage, cách ly kiến thức AI",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "f4e2d005055b0f8cc4e1c26c3de3e19c07d5fec9eb3d2a2a110c3e3d780f30eb"
+      "sha256": "e1d49c569ae09b2ede16e2d83820a3809b35eb6c44c13ba9b5330598d6b8f43c"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "0b208ad9a33c4d625de7588c8de56d939a668d2e28ab73c8f691ba3676200107"
+      "sha256": "951bfb6bd2b98a906b6e24c6ac3551a7dd307aebd7a85c2e5d5f5f4399dce938"
     },
     {
       "path": "app/engine.py",
-      "sha256": "cf8dd705ce3ccbfc4ff92c72305fbf50066943ede0ee1106cc8a0260356b9143"
+      "sha256": "781d17f4e51d5a0be360ef35bc23fa53dd032cd73d46ef4b5db5490095fd7d06"
     },
     {
       "path": "app/license.py",
@@ -37,15 +37,15 @@
     },
     {
       "path": "server.py",
-      "sha256": "fda49d74e938121c08b2b74da9ab624f62285bd981303ae62d53ec602889de62"
+      "sha256": "bd30823613dc54cd649b674fc7c1127320c9acd4acf1bb992d17f4d011d00cba"
     },
     {
       "path": "static/app.js",
-      "sha256": "3143ff6f666884062acf435ebd4a88f4c98b11df0287ff6bca144f50f7a24a2c"
+      "sha256": "50e94a9606fe2abfc289b4ce9b8aab66d73ffb18c64491870bc05ea27417b948"
     },
     {
       "path": "static/i18n.js",
-      "sha256": "442cfbad644e7e9cc6e3b7cef1c329c8007460e1b051d7f3aa96a23555b4096f"
+      "sha256": "d00124b7b92a586bc38935d682f0f976eb143cf3a7b040190056b0559f4b71c6"
     },
     {
       "path": "static/index.html",

@@ -1060,9 +1060,16 @@ HANDOFF_KEYWORDS = ["khiếu nại", "phàn nàn", "lừa", "hoàn tiền", "tr�
                     "gặp nhân viên", "gọi điện", "số điện thoại"]
 
 
-def generate_auto_reply(customer, question):
-    """Soạn trả lời tự động từ kiến thức chủ Page cung cấp + ý định câu hỏi."""
-    knowledge = (db.get_setting("auto_reply_knowledge", "") or "").strip()
+def generate_auto_reply(customer, question, page=None):
+    """Soạn trả lời tự động từ kiến thức của THƯƠNG HIỆU gắn với Page
+    (cách ly brand: Page thuộc brand nào chỉ dùng kiến thức brand đó)."""
+    knowledge = ""
+    if page and page.get("brand_id"):
+        brand = db.query_one("SELECT knowledge FROM brands WHERE id=?", (page["brand_id"],))
+        if brand:
+            knowledge = (brand.get("knowledge") or "").strip()
+    if not knowledge:
+        knowledge = (db.get_setting("auto_reply_knowledge", "") or "").strip()
     q = (question or "").lower()
     pron = pronoun(customer)
     _nm = (customer.get("name") or "").strip()
@@ -1124,7 +1131,7 @@ def maybe_auto_reply(page, customer, body, when):
             (customer["id"], "Khách cần nhân viên hỗ trợ trực tiếp: " + (body or "")[:200],
              db.iso(now), db.iso(now)))
         return
-    content = personalize_message(generate_auto_reply(customer, body), customer, 0)
+    content = personalize_message(generate_auto_reply(customer, body, page), customer, 0)
     dry_run = db.get_setting("dry_run", "1") == "1"
     status, api_response = "success", ""
     try:

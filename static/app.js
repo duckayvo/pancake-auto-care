@@ -6,7 +6,7 @@ let CACHE = { pages: [], campaigns: [], templates: [] };
 
 const NAV = [
   ["dashboard", "▦"], ["customers", "👥"], ["customer_detail", "🧾"], ["automation", "⚙"], ["campaigns", "🎯"],
-  ["templates", "✉"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
+  ["templates", "✉"], ["brands", "🏷"], ["schedule", "🕐"], ["history", "☰"], ["reports", "📊"],
   ["pancake", "🔗"], ["users", "👤"], ["settings", "🛠"],
 ];
 const VIEW_PERM = {
@@ -14,7 +14,7 @@ const VIEW_PERM = {
   automation: "automation.view", campaigns: "campaigns.view",
   templates: "templates.view", schedule: "schedule.view",
   history: "history.view", reports: "reports.view",
-  pancake: "pancake.view", users: "users.manage", settings: "settings.view",
+  brands: "pancake.view", pancake: "pancake.view", users: "users.manage", settings: "settings.view",
 };
 function can(perm) {
   return !!(ME && ME.permissions && ME.permissions.includes(perm));
@@ -514,6 +514,36 @@ const VIEWS = {
       section("Đã mua hàng", bought, ["Khách hàng", "Số điện thoại", "Địa chỉ", "Đơn hàng đã mua", "Nhắn cuối", "Trạng thái"]) +
       section("Chưa mua hàng nhưng có số điện thoại", hasPhone, ["Khách hàng", "Số điện thoại", "Nhắn cuối", "Trạng thái"]) +
       section("Chưa mua hàng cần chăm sóc", needCare, ["Khách hàng", "Số điện thoại", "Nhắn cuối", "Trạng thái"]);
+  },
+
+  async brands(el) {
+    const d = await api("/api/brands");
+    const pages = await api("/api/pages");
+    const allPages = pages.pages || [];
+    el.innerHTML = `
+      <div class="card"><h3>Tạo thương hiệu mới</h3>
+        <label>Tên thương hiệu</label><input id="brand-name" placeholder="Ví dụ: G&M Cosmetics">
+        <label>Kiến thức AI của thương hiệu (mỗi dòng một ý: sản phẩm, giá, chính sách)</label>
+        <textarea id="brand-knowledge" style="min-height:110px"></textarea>
+        <button class="btn primary" style="margin-top:12px" onclick="createBrand()">Tạo thương hiệu</button>
+        <p class="hint">Mỗi Fanpage thuộc một thương hiệu. AI của Page chỉ dùng kiến thức của đúng thương hiệu đó, không lẫn giá và chính sách giữa các thương hiệu.</p>
+      </div>
+      ${d.brands.map(b => `<div class="card"><h3>${esc(b.name)}</h3>
+        <p class="muted">Fanpage: ${b.pages.map(p => esc(p.name)).join(", ") || "chưa gán"}</p>
+        <label>Kiến thức AI</label>
+        <textarea id="brand-knowledge-${b.id}" style="min-height:90px">${esc(b.knowledge || "")}</textarea>
+        <div class="action-row" style="margin-top:10px">
+          <button class="btn small primary" onclick="saveBrand(${b.id})">Lưu kiến thức</button>
+          <button class="btn small danger" onclick="deleteBrand(${b.id})">Xóa thương hiệu</button>
+        </div></div>`).join("")}
+      <div class="card"><h3>Gán Fanpage vào thương hiệu</h3>
+        ${allPages.map(p => `<div class="action-row" style="justify-content:space-between">
+          <span>${esc(p.name)}</span>
+          <select onchange="assignBrand(${p.id}, this.value)" style="width:auto">
+            <option value="">Chưa gán</option>
+            ${d.brands.map(b => `<option value="${b.id}" ${p.brand_id === b.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}
+          </select></div>`).join("") || '<p class="muted">Chưa có Fanpage nào.</p>'}
+      </div>`;
   },
 
   async automation(el) {
@@ -1394,3 +1424,34 @@ function toggleNotifications() {
 }
 
 document.addEventListener("DOMContentLoaded", boot);
+
+async function createBrand() {
+  try {
+    await api("/api/brands", { method: "POST", body: {
+      name: $("#brand-name").value.trim(),
+      knowledge: $("#brand-knowledge").value } });
+    toast(t("saved")); go("brands");
+  } catch (e) { toast(e.message); }
+}
+async function saveBrand(id) {
+  try {
+    await api("/api/brands/" + id, { method: "PUT", body: {
+      knowledge: $("#brand-knowledge-" + id).value } });
+    toast(t("saved"));
+  } catch (e) { toast(e.message); }
+}
+async function deleteBrand(id) {
+  if (!confirm("Xóa thương hiệu này? Fanpage sẽ trở về chưa gán.")) return;
+  try { await api("/api/brands/" + id, { method: "DELETE" }); go("brands"); }
+  catch (e) { toast(e.message); }
+}
+async function assignBrand(pageId, brandId) {
+  try {
+    const pages = await api("/api/pages");
+    const p = (pages.pages || []).find(x => x.id === pageId);
+    await api("/api/pages/" + pageId, { method: "PUT", body: {
+      name: p.name, page_id: p.page_id, mode: p.mode,
+      brand_id: brandId ? Number(brandId) : null } });
+    toast(t("saved")); go("brands");
+  } catch (e) { toast(e.message); }
+}

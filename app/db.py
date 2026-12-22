@@ -97,6 +97,13 @@ CREATE TABLE IF NOT EXISTS pages(
   last_sync_at TEXT,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS brands(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  knowledge TEXT NOT NULL DEFAULT '',
+  voice TEXT NOT NULL DEFAULT 'friendly',
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS campaigns(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
@@ -281,6 +288,9 @@ def init_db(seed=True):
                 conn().execute(ddl)
         if "gender" not in ccols:
             conn().execute("ALTER TABLE customers ADD COLUMN gender TEXT NOT NULL DEFAULT ''")
+        pcols = [r[1] for r in conn().execute("PRAGMA table_info(pages)").fetchall()]
+        if "brand_id" not in pcols:
+            conn().execute("ALTER TABLE pages ADD COLUMN brand_id INTEGER")
         mcols = [r[1] for r in conn().execute("PRAGMA table_info(messages)").fetchall()]
         if "image_url" not in mcols:
             conn().execute("ALTER TABLE messages ADD COLUMN image_url TEXT NOT NULL DEFAULT ''")

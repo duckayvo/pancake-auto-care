@@ -69,6 +69,8 @@ def required_permission(method, path):
         return "campaigns.view" if method == "GET" else "campaigns.manage"
     if path.startswith("/api/templates"):
         return "templates.view" if method == "GET" else "templates.manage"
+    if path.startswith("/api/brands"):
+        return "pancake.view" if method == "GET" else "pancake.manage"
     if path.startswith("/api/pages"):
         return "pancake.view" if method == "GET" else "pancake.manage"
     if re.match(r"^/api/scheduled/\d+/cancel$", path):
@@ -255,6 +257,8 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError:
                     pass
             return self.send_json({"tags": sorted(tags)})
+        if path == "/api/brands" or re.match(r"^/api/brands/\d+$", path):
+            return self.brand_routes(method, path, body, user)
         m = re.match(r"^/api/(campaigns|templates|pages)(?:/(\d+))?(?:/([a-z-]+))?$", path)
         if m:
             return self.crud_routes(method, m.group(1), m.group(2), m.group(3), body, user)
@@ -789,6 +793,41 @@ class Handler(BaseHTTPRequestHandler):
             db.query_one("SELECT * FROM customers WHERE id=?", (cid,)))})
 
     # ---- CRUD chiến dịch / mẫu tin / Page
+    def brand_routes(self, method, path, body, user):
+        now = db.iso(db.now_utc())
+        m = re.match(r"^/api/brands/(\d+)$", path)
+        if method == "GET":
+            brands = db.query("SELECT * FROM brands ORDER BY id")
+            for b in brands:
+                b["pages"] = db.query(
+                    "SELECT id,name,page_id,mode,status FROM pages WHERE brand_id=?", (b["id"],))
+            unassigned = db.query(
+                "SELECT id,name,page_id,mode,status FROM pages WHERE brand_id IS NULL")
+            return self.send_json({"brands": brands, "unassigned_pages": unassigned})
+        if method == "POST" and not m:
+            name = (body.get("name") or "").strip()
+            if not name:
+                return self.send_json({"error": "Hãy nhập tên thương hiệu."}, 400)
+            rid = db.execute(
+                "INSERT INTO brands(name,knowledge,voice,created_at) VALUES(?,?,?,?)",
+                (name, body.get("knowledge", ""), body.get("voice", "friendly"), now))
+            return self.send_json({"ok": True, "id": rid})
+        if m and method == "PUT":
+            rid = int(m.group(1))
+            row = db.query_one("SELECT * FROM brands WHERE id=?", (rid,))
+            if not row:
+                return self.send_json({"error": "Không tìm thấy thương hiệu."}, 404)
+            db.execute("UPDATE brands SET name=?,knowledge=?,voice=? WHERE id=?",
+                       (body.get("name", row["name"]), body.get("knowledge", row["knowledge"]),
+                        body.get("voice", row["voice"]), rid))
+            return self.send_json({"ok": True})
+        if m and method == "DELETE":
+            rid = int(m.group(1))
+            db.execute("UPDATE pages SET brand_id=NULL WHERE brand_id=?", (rid,))
+            db.execute("DELETE FROM brands WHERE id=?", (rid,))
+            return self.send_json({"ok": True})
+        return self.send_json({"error": "Không hỗ trợ thao tác này."}, 405)
+
     def crud_routes(self, method, kind, rid, action, body, user):
         table = {"campaigns": "campaigns", "templates": "templates", "pages": "pages"}[kind]
         if method == "GET" and not rid:
@@ -949,9 +988,10 @@ class Handler(BaseHTTPRequestHandler):
             token_enc = row["token_enc"]
             if body.get("token"):
                 token_enc = security.encrypt_secret(body["token"])
-            db.execute("UPDATE pages SET page_id=?,name=?,token_enc=?,mode=? WHERE id=?",
+            db.execute("UPDATE pages SET page_id=?,name=?,token_enc=?,mode=?,brand_id=? WHERE id=?",
                        (str(body.get("page_id", row["page_id"])), body.get("name", row["name"]),
-                        token_enc, body.get("mode", row["mode"]), rid))
+                        token_enc, body.get("mode", row["mode"]),
+                        body.get("brand_id", row.get("brand_id")) or None, rid))
         db.audit(user["id"], f"update_{kind}", str(rid))
         return self.send_json({"ok": True})
 
