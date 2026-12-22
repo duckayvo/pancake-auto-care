@@ -1,11 +1,11 @@
 {
-  "version": "3.1.0",
+  "version": "3.1.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 3.1.0: phân tầng gói Cơ bản/Nâng cao, tính năng trả phí mở bằng mã kích hoạt",
+  "notes": "Bản 3.1.1: dùng thử miễn phí 5 ngày",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "b2f44d3b6e29f8b1b73ea4735f006affc4d198e1fd9c7d50e736159b1ef636c6"
+      "sha256": "6dc3b2dc3139b7d421b6fc26a7f853389a9b035ea4f2e9047b9516050dd6ac73"
     },
     {
       "path": "app/__init__.py",
@@ -21,7 +21,7 @@
     },
     {
       "path": "app/license.py",
-      "sha256": "5e0cbb521ff5dae9e0d047bcbc38241674e27cc830eaed1c29244175f8af7d64"
+      "sha256": "cb36fb2a94752d9036895341961a145baee9171092a5a988f71684f0c3921f4f"
     },
     {
       "path": "app/pancake.py",
