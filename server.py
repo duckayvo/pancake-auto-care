@@ -561,6 +561,18 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"notifications": items, "total": len(items)})
 
     # ---- tổng quan / báo cáo
+    def _local_bounds(self, date_from, date_to):
+        """Ngày địa phương (theo timezone_offset_hours, mặc định VN +7)
+        -> khoảng UTC ISO để so với sent_at/created_at lưu dạng UTC."""
+        from datetime import datetime, timezone
+        try:
+            off = float(db.get_setting("timezone_offset_hours", "7"))
+        except (TypeError, ValueError):
+            off = 7.0
+        start = datetime.fromisoformat(f"{date_from}T00:00:00").replace(tzinfo=timezone.utc) - timedelta(hours=off)
+        end = datetime.fromisoformat(f"{date_to}T23:59:59").replace(tzinfo=timezone.utc) - timedelta(hours=off)
+        return db.iso(start), db.iso(end)
+
     def dashboard(self, qs):
         engine.refresh_statuses()
         days = int(qs.get("days", 7))
@@ -571,12 +583,11 @@ class Handler(BaseHTTPRequestHandler):
             where, params = "WHERE page_ref=?", [int(page_ref)]
         def count(sql, p=()):
             return db.query_one(sql, p)["n"]
-        today_start = db.iso(db.now_utc().replace(hour=0, minute=0, second=0, microsecond=0))
+        today_start, _today_end = self._local_bounds(engine.local_now().strftime("%Y-%m-%d"), engine.local_now().strftime("%Y-%m-%d"))
         since = db.iso(db.now_utc() - timedelta(days=days))
         until = db.iso(db.now_utc() + timedelta(days=1))
         if date_from and date_to:
-            since = f"{date_from}T00:00:00Z"
-            until = f"{date_to}T23:59:59Z"
+            since, until = self._local_bounds(date_from, date_to)
         kpi = {
             "total": count(f"SELECT COUNT(*) n FROM customers {where}", params),
             "waiting": count(f"SELECT COUNT(*) n FROM customers {where} "
@@ -605,9 +616,9 @@ class Handler(BaseHTTPRequestHandler):
             span = max(0, min((end_day - start_day).days, 366))
             day_list = [start_day + timedelta(days=i) for i in range(span + 1)]
         else:
-            day_list = [(db.now_utc() - timedelta(days=d)).date() for d in range(days - 1, -1, -1)]
+            day_list = [(engine.local_now() - timedelta(days=d)).date() for d in range(days - 1, -1, -1)]
         for day in day_list:
-            start, end = f"{day}T00:00:00Z", f"{day}T23:59:59Z"
+            start, end = self._local_bounds(str(day), str(day))
             daily.append({
                 "date": str(day),
                 "sent": count("SELECT COUNT(*) n FROM history WHERE status='success' AND sent_at BETWEEN ? AND ?", (start, end)),
@@ -633,11 +644,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def reports(self, qs):
         days = int(qs.get("days", 30))
+        date_from, date_to = qs.get("from"), qs.get("to")
         since = db.iso(db.now_utc() - timedelta(days=days))
         until = db.iso(db.now_utc() + timedelta(days=1))
         if date_from and date_to:
-            since = f"{date_from}T00:00:00Z"
-            until = f"{date_to}T23:59:59Z"
+            since, until = self._local_bounds(date_from, date_to)
         rows = db.query(
             "SELECT cp.name campaign, h.step, "
             "SUM(CASE WHEN h.status='success' THEN 1 ELSE 0 END) sent, "
@@ -646,7 +657,7 @@ class Handler(BaseHTTPRequestHandler):
             "SUM(CASE WHEN h.status='converted' THEN 1 ELSE 0 END) converted, "
             "SUM(CASE WHEN h.status='stopped' THEN 1 ELSE 0 END) stopped "
             "FROM history h LEFT JOIN campaigns cp ON cp.id=h.campaign_id "
-            "WHERE h.created_at>=? GROUP BY cp.name, h.step ORDER BY cp.name, h.step", (since,))
+            "WHERE h.created_at BETWEEN ? AND ? GROUP BY cp.name, h.step ORDER BY cp.name, h.step", (since, until))
         return self.send_json({"rows": rows, "days": days})
 
     # ---- khách hàng
@@ -781,7 +792,43 @@ class Handler(BaseHTTPRequestHandler):
             if kind == "pages":
                 rows = [public_page(r) for r in rows]
             if kind == "campaigns":
+                all_customers = db.query("SELECT * FROM customers")
                 for r in rows:
+                    try:
+                        page_ids = json.loads(r.get("page_ids") or "[]")
+                    except ValueError:
+                        page_ids = []
+                    total = 0
+                    for cust in all_customers:
+                        if page_ids and cust.get("page_ref") not in page_ids:
+                            continue
+                        if not engine.campaign_matches_time(cust, r):
+                            continue
+                        try:
+                            cust_tags = {engine._norm_tag(x) for x in json.loads(cust.get("tags") or "[]")}
+                            include = {engine._norm_tag(x) for x in json.loads(r.get("include_tags") or "[]")}
+                            exclude = {engine._norm_tag(x) for x in json.loads(r.get("exclude_tags") or "[]")}
+                        except ValueError:
+                            cust_tags, include, exclude = set(), set(), set()
+                        if include and not (cust_tags & include):
+                            continue
+                        if exclude and (cust_tags & exclude):
+                            continue
+                        total += 1
+                    sent_ok = db.query_one(
+                        "SELECT COUNT(DISTINCT customer_id) n FROM history WHERE campaign_id=? "
+                        "AND status IN ('success','dry_run')", (r["id"],))["n"]
+                    failed = db.query_one(
+                        "SELECT COUNT(DISTINCT customer_id) n FROM history WHERE campaign_id=? "
+                        "AND status='failed'", (r["id"],))["n"]
+                    pending = db.query_one(
+                        "SELECT COUNT(DISTINCT customer_id) n FROM scheduled WHERE campaign_id=? "
+                        "AND status='pending'", (r["id"],))["n"]
+                    r["progress"] = {
+                        "total": total, "sent_ok": sent_ok, "failed": failed,
+                        "pending": pending,
+                        "percent": round(100 * sent_ok / total, 1) if total else 0,
+                    }
                     stats = db.query_one(
                         "SELECT SUM(CASE WHEN status='success' THEN 1 ELSE 0 END) sent, "
                         "SUM(CASE WHEN status='replied' THEN 1 ELSE 0 END) replied, "

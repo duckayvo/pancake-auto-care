@@ -533,6 +533,14 @@ const VIEWS = {
                 `${t("step_n")} ${i + 1}: +${s.delay_hours}h`).join(" → ")}</div>
               <div style="margin-top:7px">${t("perf_sent")}: <b>${c.sent}</b> ·
                 ${t("perf_replied")}: <b>${c.replied}</b> · ${t("perf_converted")}: <b>${c.converted}</b></div>
+              ${c.progress ? `<div style="margin-top:10px">
+                <div class="muted">Tiến độ: <b>${c.progress.sent_ok}/${c.progress.total}</b> khách
+                  (${c.progress.percent}%) · Gửi được: <b>${c.progress.sent_ok}</b> ·
+                  Không gửi được: <b>${c.progress.failed}</b> · Đang chờ gửi: <b>${c.progress.pending}</b></div>
+                <div style="height:10px;border-radius:6px;background:var(--border);margin-top:6px;overflow:hidden">
+                  <div style="height:100%;width:${Math.min(100, c.progress.percent)}%;
+                    background:linear-gradient(90deg,#ff8a3d,#ffb03d);border-radius:6px"></div>
+                </div></div>` : ""}
             </div>
             <div style="display:flex;gap:8px;align-items:flex-start">
               <label class="switch" title="${t("active")}"><input type="checkbox" ${c.active ? "checked" : ""}
@@ -607,12 +615,22 @@ const VIEWS = {
 
   async reports(el) {
     const days = el.dataset.days || 30;
-    const d = await api("/api/reports?days=" + days);
+    const range = el.dataset.range || "";
+    const from = el.dataset.from || "", to = el.dataset.to || "";
+    const d = await api("/api/reports?days=" + days + (range ? `&from=${from}&to=${to}` : ""));
     el.innerHTML = `
-      <div class="toolbar"><select id="rep-days">
-        <option value="7" ${days == 7 ? "selected" : ""}>${t("days_7")}</option>
-        <option value="30" ${days == 30 ? "selected" : ""}>${t("days_30")}</option>
-        <option value="90" ${days == 90 ? "selected" : ""}>${t("days_90")}</option></select></div>
+      <div class="toolbar"><select id="rep-range">
+        <option value="" ${!range ? "selected" : ""}>${t("days_30")}</option>
+        <option value="today" ${range === "today" ? "selected" : ""}>Hôm nay</option>
+        <option value="yesterday" ${range === "yesterday" ? "selected" : ""}>Hôm qua</option>
+        <option value="7" ${range === "7" ? "selected" : ""}>${t("days_7")}</option>
+        <option value="90" ${range === "90" ? "selected" : ""}>${t("days_90")}</option>
+        <option value="custom" ${range === "custom" ? "selected" : ""}>Tuỳ chỉnh ngày</option></select>
+        <span id="rep-custom" class="${range === "custom" ? "" : "hidden"}">
+          <input type="date" id="rep-from" value="${from}">
+          <input type="date" id="rep-to" value="${to}">
+          <button class="btn small primary" id="rep-apply">Xem</button>
+        </span></div>
       <div class="card"><p class="muted" style="margin-bottom:12px">${esc(t("reports_intro"))}</p>
       <div class="table-wrap"><table>
       <thead><tr><th>${t("col_campaign")}</th><th>${t("col_step")}</th><th>${t("perf_sent")}</th>
@@ -624,7 +642,23 @@ const VIEWS = {
         <td>${r.sent ? Math.round(1000 * r.converted / r.sent) / 10 : 0}%</td></tr>`).join("")
         || `<tr><td colspan="9" class="empty">${t("empty_data")}</td></tr>`}
       </tbody></table></div></div>`;
-    $("#rep-days").onchange = e => { el.dataset.days = e.target.value; VIEWS.reports(el); };
+    $("#rep-range").onchange = e => {
+      const v = e.target.value;
+      const iso = dt => dt.toISOString().slice(0, 10);
+      const now = new Date();
+      if (v === "today") { el.dataset.range = "today"; el.dataset.from = iso(now); el.dataset.to = iso(now); }
+      else if (v === "yesterday") { const y = new Date(now - 86400000);
+        el.dataset.range = "yesterday"; el.dataset.from = iso(y); el.dataset.to = iso(y); }
+      else if (v === "custom") { el.dataset.range = "custom";
+        el.dataset.from = el.dataset.from || iso(now); el.dataset.to = el.dataset.to || iso(now); }
+      else { el.dataset.range = v; el.dataset.days = v || 30; el.dataset.from = ""; el.dataset.to = ""; }
+      VIEWS.reports(el);
+    };
+    const repApply = $("#rep-apply");
+    if (repApply) repApply.onclick = () => {
+      el.dataset.from = $("#rep-from").value; el.dataset.to = $("#rep-to").value;
+      VIEWS.reports(el);
+    };
   },
 
   async pancake(el) {
