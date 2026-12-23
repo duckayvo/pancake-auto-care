@@ -2170,7 +2170,8 @@ async function toggleRemoteSupport() {
     : `<span class="muted">Đã tắt. Mã cũ không còn dùng được nữa.</span>`;
 }
 setInterval(() => {
-  const view = document.querySelector("#view-settings, .settings-view");
+  const title = document.getElementById("page-title");
+  const view = title && title.textContent.includes("Cài đặt") ? document.getElementById("view") : null;
   if (!view || document.getElementById("remote-support-card")) return;
   const card = document.createElement("div");
   card.className = "card"; card.id = "remote-support-card";

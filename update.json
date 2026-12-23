@@ -1,11 +1,11 @@
 {
-  "version": "6.1.0",
+  "version": "6.1.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.1.0: hỗ trợ từ xa bằng mã một lần trong Cài đặt",
+  "notes": "Bản 6.1.1: sửa thẻ Hỗ trợ từ xa hiện trong Cài đặt",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "0fd114b03452dc32b26bcb9f1094cb19bf4e3a477cd04cfe91f4a87e19fac5c1"
+      "sha256": "0baf36f9c3ef9d8b4833833e1d633707965c9850f69f04dd96712672b9e75cc0"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "aec8e39a83c501da1437728bdf50a467d01878a6f3790be39a922f17858be4a0"
+      "sha256": "9b6e912e696702afaba9e4182dfda99dbe34020f8862234cb8da4bb5fac414f1"
     },
     {
       "path": "static/i18n.js",
