@@ -74,7 +74,7 @@
         <div id="user-role" class="muted"></div>
       </div>
       <button class="btn ghost" onclick="localStorage.removeItem('pac_guide_voice_asked');localStorage.setItem('pac_guide_per_view','1');showGuide(0)" style="margin-bottom:8px">🐣 Hướng dẫn Bé P-Care</button>
-      <button id="logout-btn" class="btn ghost" data-i18n="logout">Đăng xuất</button>
+      <button id="simple-mode-btn" onclick="toggleSimpleMode()">🧭 Chế độ đơn giản</button><button class="btn" id="logout-btn" class="btn ghost" data-i18n="logout">Đăng xuất</button>
       <button id="shutdown-btn" class="btn ghost hidden" style="margin-top:8px" data-i18n="shutdown_app">Tắt ứng dụng</button>
     </div>
   </aside>
@@ -83,7 +83,7 @@
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:12px">
         <button id="menu-btn" class="btn icon-btn" aria-label="Menu">☰</button>
-        <h2 id="page-title"></h2>
+        <h2 id="page-title"></h2><input id="global-search" placeholder="Tìm khách, sản phẩm, chức năng... (Ctrl+K)" style="min-width:240px;padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text)">
       </div>
       <div class="topbar-actions">
         <div class="notif-wrap">

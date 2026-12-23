@@ -1,4 +1,4 @@
-/* PANCAKE AUTO CARE — giao diện quản trị (SPA, không cần build). */
+/* P-Care Auto — giao diện quản trị (SPA, không cần build). */
 "use strict";
 let ME = null;
 let VIEW = "dashboard";
@@ -2074,4 +2074,45 @@ function guideForView(view) {
   if (idx < 0) return;
   if (!localStorage.getItem("pac_guide_voice_asked")) { showGuideChoice(); return; }
   showGuide(idx);
+}
+
+// Tìm kiếm nhanh + phím tắt + chế độ nhân viên đơn giản
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    const box = document.getElementById("global-search");
+    if (box) box.focus();
+  }
+  if (e.altKey && /^[1-9]$/.test(e.key)) {
+    const item = NAV[Number(e.key) - 1];
+    if (item) go(item[0]);
+  }
+});
+document.addEventListener("DOMContentLoaded", () => {
+  const box = document.getElementById("global-search");
+  if (!box) return;
+  box.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const q = box.value.trim().toLowerCase();
+    if (!q) return;
+    const view = NAV.find((n) => n[1].toLowerCase().includes(q));
+    if (view) { go(view[0]); return; }
+    if (q.includes("kem") || q.includes("son") || q.includes("sữa") || q.includes("set")) go("products");
+    else go("customers");
+    setTimeout(() => {
+      const input = document.querySelector("input[type=search], .search-input, input[placeholder*=Tìm]");
+      if (input) { input.value = box.value; input.dispatchEvent(new Event("input", { bubbles: true })); }
+    }, 400);
+  });
+  if (localStorage.getItem("pac_simple_mode") === "1") {
+    document.querySelectorAll(".nav-item").forEach((el) => {
+      const v = el.dataset.view;
+      if (!["dashboard", "customers", "customer_detail", "autoreply", "orders", "history"].includes(v)) el.style.display = "none";
+    });
+  }
+});
+function toggleSimpleMode() {
+  const on = localStorage.getItem("pac_simple_mode") === "1";
+  localStorage.setItem("pac_simple_mode", on ? "0" : "1");
+  location.reload();
 }

@@ -1,11 +1,11 @@
 {
-  "version": "5.8.6",
+  "version": "5.9.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.8.6: Bé P-Care nhớ lựa chọn giọng nói sau khi mở lại app, hướng dẫn đúng mục anh bấm ngay cả khi chưa xem hết tour",
+  "notes": "Bản 5.9.0: AI nhớ ngữ cảnh, gợi ý kèm, cảnh báo khách im lặng, tìm kiếm nhanh Ctrl+K, phím tắt, tổng kết tuần, sao lưu hằng ngày, chế độ đơn giản",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "23d84479fd012f10a5e5b40af47fe973f22465fb11adc036aada8c9e93defec0"
+      "sha256": "a3cd6b827c4a4e7e7601c9aace0a77a7915cfa18b8b039139b1dcbb1c4b22c0d"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "3ecea2e877a515ce5497347c490fc3e7119787350e1cf17301d0c8d149af4890"
+      "sha256": "eb723657c98d380d755757aec6fdfa9d3a0861ee3653016a2f6d8a3f3c9bbea5"
     },
     {
       "path": "app/gm_catalog.json",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "9a0f1d84d1da29f6fdb0df65ac51fbd79add71e0051cfbc22e0f2d965fa5d7db"
+      "sha256": "872e13347ef6f3a827e98c4d125692754b6894e1681416cdf018b3a6735da765"
     },
     {
       "path": "static/i18n.js",
@@ -61,7 +61,7 @@
     },
     {
       "path": "static/index.html",
-      "sha256": "54bff97eb13f5f1629a757b2f2bd73a7ef7d5a369e6af833b2bf3dd7632dce9e"
+      "sha256": "93ec9846c6196f8b9e14d59499da4555b408c18868c6bc13d77cd2671e30e43c"
     },
     {
       "path": "static/style.css",

@@ -809,6 +809,10 @@ def run_tick(now=None):
             summary["errors"].append(f"{page['name']}: {e}")
             db.execute("UPDATE pages SET status='error', last_error=? WHERE id=?",
                        (str(e)[:400], page["id"]))
+    try:
+        _daily_housekeeping(now)
+    except Exception:
+        pass
     global _last_refresh
     if _last_refresh is None or (now - _last_refresh).total_seconds() >= 120:
         refresh_statuses(now)
@@ -1291,8 +1295,21 @@ def generate_auto_reply(customer, question, page=None):
                 if price:
                     lines.append(f"{pr['name']}: {price:,}đ".replace(",", "."))
             if lines:
-                return greet + "Em gửi anh/chị bảng giá ạ: " + "; ".join(lines) + \
-                    f". {pron.capitalize()} muốn em tư vấn thêm sản phẩm nào không ạ?"
+                extra = ""
+                others = [pr for pr in products if pr not in chosen[:5]]
+                if others:
+                    extra = f" Nhiều khách dùng kèm {others[0]['name']} nữa ạ."
+                hist = ""
+                try:
+                    prev = db.query_one(
+                        "SELECT body FROM messages WHERE customer_id=? AND sender='customer' "
+                        "ORDER BY id DESC LIMIT 1 OFFSET 1", (customer["id"],))
+                    if prev and prev.get("body"):
+                        hist = " Em vẫn nhớ nội dung mình trao đổi trước đó ạ."
+                except Exception:
+                    pass
+                return greet + "Em gửi anh/chị bảng giá ạ: " + "; ".join(lines) + "." + extra + hist + \
+                    f" {pron.capitalize()} muốn em tư vấn thêm sản phẩm nào không ạ?"
         return greet + f"{pron.capitalize()} cho em xin tên sản phẩm {pron} đang quan tâm, em báo giá chính xác và ưu đãi hiện tại cho {pron} ngay ạ."
     if any(k in q for k in ["ship", "giao", "vận chuyển", "bao lâu"]):
         return greet + f"Bên em giao hàng toàn quốc ạ. {pron.capitalize()} cho em xin địa chỉ nhận hàng, em kiểm tra thời gian và phí giao cụ thể cho {pron} nhé."
@@ -1503,3 +1520,51 @@ def schedule_silence_care(now=None):
         except Exception:
             pass
     return created
+
+
+def _daily_housekeeping(now):
+    """Sao lưu tự động hằng ngày, cảnh báo khách im lặng lâu, tổng kết tuần."""
+    import os, shutil
+    day = now.strftime("%Y-%m-%d")
+    if db.get_setting("last_housekeeping", "") == day:
+        return
+    db.set_setting("last_housekeeping", day)
+    # 7. Sao lưu dữ liệu mỗi ngày, giữ 7 bản gần nhất
+    try:
+        src = db.DB_PATH if hasattr(db, "DB_PATH") else None
+        if src and os.path.exists(src):
+            folder = os.path.join(os.path.dirname(src), "sao-luu")
+            os.makedirs(folder, exist_ok=True)
+            shutil.copy2(src, os.path.join(folder, f"du-lieu-{day}.db"))
+            old = sorted(os.listdir(folder))[:-7]
+            for f in old:
+                os.remove(os.path.join(folder, f))
+    except Exception:
+        pass
+    # 3. Cảnh báo khách im lặng trên 14 ngày chưa chốt
+    try:
+        rows = db.query(
+            "SELECT COUNT(*) AS n FROM customers WHERE blocked=0 AND opted_out=0 "
+            "AND last_customer_at < datetime('now','-14 days')")
+        n = rows[0]["n"] if rows else 0
+        if n:
+            db.execute(
+                "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+                " SELECT id,NULL,0,?,?, 'stopped',? FROM customers LIMIT 1",
+                (f"Cảnh báo: {n} khách im lặng trên 14 ngày, nhân viên nên kiểm tra và chăm sóc lại.",
+                 db.iso(now), db.iso(now)))
+    except Exception:
+        pass
+    # 6. Tổng kết tuần vào thứ Hai
+    try:
+        if now.weekday() == 0 and db.get_setting("last_weekly_summary", "") != day:
+            db.set_setting("last_weekly_summary", day)
+            new_c = db.query_one("SELECT COUNT(*) AS n FROM customers WHERE created_at >= datetime('now','-7 days')") or {}
+            sent = db.query_one("SELECT COUNT(*) AS n FROM history WHERE status='success' AND created_at >= datetime('now','-7 days')") or {}
+            db.execute(
+                "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+                " SELECT id,NULL,0,?,?, 'stopped',? FROM customers LIMIT 1",
+                (f"Tổng kết tuần: {new_c.get('n',0)} khách mới, {sent.get('n',0)} tin đã gửi thật trong 7 ngày qua.",
+                 db.iso(now), db.iso(now)))
+    except Exception:
+        pass
