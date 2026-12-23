@@ -1,11 +1,11 @@
 {
-  "version": "6.0.0",
+  "version": "6.0.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.0.0: chấm điểm khách, việc hôm nay, giờ vàng, nhắc mua lại, tổng kết ngày",
+  "notes": "Bản 6.0.1: sửa nút Chế độ đơn giản đồng bộ giao diện",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "54ef76332b31df830699e9d4138396885ab72bae260a034a81ff02bf32d8e90a"
+      "sha256": "cf3701cb2416e87a99c0e77dbd0518fc4fc27e390f025c024e6ed1c389c928e0"
     },
     {
       "path": "app/__init__.py",
@@ -61,7 +61,7 @@
     },
     {
       "path": "static/index.html",
-      "sha256": "93ec9846c6196f8b9e14d59499da4555b408c18868c6bc13d77cd2671e30e43c"
+      "sha256": "0320fa7eed71eddbffb4fe3206cf69741b78d857207896e956289d7f5eced72a"
     },
     {
       "path": "static/style.css",
