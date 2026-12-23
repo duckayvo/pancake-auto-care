@@ -1,11 +1,11 @@
 {
-  "version": "5.0.1",
+  "version": "5.0.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.0.1: Chi tiết khách hàng chia tab từng loại khách",
+  "notes": "Bản 5.0.2: sửa lỗi Chi tiết khách hàng chưa chia tab do trùng định nghĩa",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "23b6867924dfeb9cf532753438dc919669bf93ad88215e11c15630a4acbf4299"
+      "sha256": "b0030f953c21ed54bbf3c25cc17f3556f6b618eec0d3365867464a69a2abe3ff"
     },
     {
       "path": "app/__init__.py",
@@ -49,7 +49,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "a2f8c45a718bd602fbcccd1f2fafc917219d28904ebf4459a2869bf5a642cd36"
+      "sha256": "2c8dce3ad23627bf62c07a98d4496c142c4a61e98101e6f67f09bdd66aba9c34"
     },
     {
       "path": "static/i18n.js",
