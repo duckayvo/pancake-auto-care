@@ -1,11 +1,11 @@
 {
-  "version": "5.2.0",
+  "version": "5.2.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.2.0: hỏi han khách im lặng đoán băn khoăn, chăm sóc từng ngày",
+  "notes": "Bản 5.2.1: lọc Page trong Chi tiết khách hàng, không giới hạn số Page bản test",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "e791457c25b99d69f3d5ca028f6a7f6d88f7e2d85af5162a92a8c5f3aecf59b0"
+      "sha256": "4e001f5f34a8940927b497e5657a1bba9a35094b2c1f992de2fbee40af237d5b"
     },
     {
       "path": "app/__init__.py",
@@ -49,11 +49,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "401665bece8ec2ffe476dea285bbb5fa93b5050eaa05bda022dfa06f6eda7226"
+      "sha256": "656f96356c49bab893811ef9d07a88e8c762e838a7e49a2994c8272338ff26dd"
     },
     {
       "path": "static/app.js",
-      "sha256": "c5780b5fdee4ba96bfd99c0d3e137850be172682b99c352e188447c0505e6bd3"
+      "sha256": "bba02ca81c868125c01a0ff670342d190242999685e8deff4f9e103b2fcc44a2"
     },
     {
       "path": "static/i18n.js",

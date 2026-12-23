@@ -500,7 +500,7 @@ const VIEWS = {
           (o.total ? ` (${money(o.total)})` : "")).join("<br>");
       } catch (e) { return esc(c.orders || "—"); }
     };
-    const row = c => `<tr onclick="openCustomer(${c.id})" style="cursor:pointer">
+    const row = c => `<tr class="cust-detail-row" data-page="${esc(c.page_name || "")}" data-search="${esc((c.name + " " + (c.phone || "")).toLowerCase())}" onclick="openCustomer(${c.id})" style="cursor:pointer">
       <td><b>${esc(c.name)}</b><br><small>${esc(c.page_name || "")}</small></td>
       <td>${esc(c.phone || "—")}</td><td>${esc(c.address || "—")}</td>
       <td>${ordersText(c)}</td>
@@ -516,7 +516,17 @@ const VIEWS = {
       ["care", `💬 Chưa mua, cần chăm sóc (${needCare.length})`, needCare],
       ["blocked", `🚫 Đã chặn Page (${blocked.length})`, blocked],
     ];
+    const pageNames = [...new Set(cs.map(c => c.page_name).filter(Boolean))];
     el.innerHTML = `
+      <div class="form-grid" style="margin-bottom:12px">
+        <div><label>Lọc theo Page</label>
+        <select id="cust-detail-page" onchange="filterCustomerDetailPage()">
+          <option value="">Tất cả Page (${cs.length} khách)</option>
+          ${pageNames.map(n => `<option value="${esc(n)}">${esc(n)} (${cs.filter(c => c.page_name === n).length})</option>`).join("")}
+        </select></div>
+        <div><label>Tìm khách</label>
+        <input id="cust-detail-search" placeholder="Nhập tên hoặc số điện thoại..." oninput="filterCustomerDetailPage()"></div>
+      </div>
       <div class="segmented" style="margin-bottom:14px;flex-wrap:wrap">
         ${tabs.map(([key, label], i) =>
           `<button class="${i === 0 ? "active" : ""}" onclick="switchCustomerTab('${key}', this)">${label}</button>`).join("")}
@@ -1861,4 +1871,14 @@ async function saveProduct() {
 function closeDrawer() {
   const d = document.querySelector("#drawer");
   if (d) { d.classList.add("hidden"); d.innerHTML = ""; }
+}
+
+function filterCustomerDetailPage() {
+  const page = document.querySelector("#cust-detail-page").value;
+  const q = (document.querySelector("#cust-detail-search").value || "").toLowerCase();
+  document.querySelectorAll(".cust-detail-row").forEach(row => {
+    const ok = (!page || row.dataset.page === page) &&
+               (!q || row.dataset.search.includes(q));
+    row.style.display = ok ? "" : "none";
+  });
 }

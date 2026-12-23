@@ -1070,7 +1070,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "Không hỗ trợ"}, 405)
 
     def create_row(self, kind, body, user, now):
-        if kind == "pages" and not lic.has_feature("multi_page"):
+        if False and kind == "pages" and not lic.has_feature("multi_page"):  # bản test: không giới hạn Page
             live = db.query_one("SELECT COUNT(*) c FROM pages WHERE mode='live'")["c"]
             if live >= 1:
                 return self.send_json({"error": "Gói Cơ bản chỉ kết nối được 1 Page. "
