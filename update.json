@@ -1,11 +1,11 @@
 {
-  "version": "5.8.3",
+  "version": "5.8.4",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.8.3: nút Hướng dẫn Bé P-Care luôn hiện ở cột chức năng",
+  "notes": "Sửa tên P-Care Auto ở cột chức năng",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "8d051f489bcda0c465d05511b526f187cfd4d60cffde7fae12a90cc1ddba853e"
+      "sha256": "2dd4aa5a03bbeca76076be98e02d86929b451d398c277890454adc7cbe068a7b"
     },
     {
       "path": "app/__init__.py",
@@ -61,7 +61,7 @@
     },
     {
       "path": "static/index.html",
-      "sha256": "0be04e5a0682035c2d3fa6643778a3797aea1c13df77eb38da1a1a5744cc7e05"
+      "sha256": "11f6b8bddca381ebdd51823bf12d37db7745fbe2c80b497d10ab84db0a41ff98"
     },
     {
       "path": "static/style.css",
