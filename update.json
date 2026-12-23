@@ -1,11 +1,11 @@
 {
-  "version": "5.8.5",
+  "version": "5.8.6",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.8.5: bong bóng thoại rõ chữ, Bé P-Care hướng dẫn ngay mục anh bấm",
+  "notes": "Bản 5.8.6: Bé P-Care nhớ lựa chọn giọng nói sau khi mở lại app, hướng dẫn đúng mục anh bấm ngay cả khi chưa xem hết tour",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "da1919411c99a0b002d18c3a25df78a7e563926e5a371d69a2ac79ed038d2dfe"
+      "sha256": "23d84479fd012f10a5e5b40af47fe973f22465fb11adc036aada8c9e93defec0"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "0b9387b90f679c27d000ec4fa6982bd5daa849290d60ad93e13011807bbe59a9"
+      "sha256": "9a0f1d84d1da29f6fdb0df65ac51fbd79add71e0051cfbc22e0f2d965fa5d7db"
     },
     {
       "path": "static/i18n.js",
