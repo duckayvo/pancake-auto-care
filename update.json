@@ -1,11 +1,11 @@
 {
-  "version": "5.7.0",
+  "version": "5.7.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.7.0: logo mới P-Care Auto của Đức và Quỳnh",
+  "notes": "Bản 5.7.1: hoàn thiện đổi tên P-Care Auto ở tiêu đề cửa sổ, khay hệ thống và thông báo tắt app",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "794a495980132b2741146c50652467ad5e5bf4b0e8f1695b2af12572c35d6008"
+      "sha256": "a259d41c309fa1886ad611ccf048b351fb4b1b058573a7a9f49973cad0b5239a"
     },
     {
       "path": "app/__init__.py",
@@ -49,7 +49,7 @@
     },
     {
       "path": "server.py",
-      "sha256": "2755f07e7021ef7615fe67fb28d616e071595e113d6e5d12d31bdd84c85febb5"
+      "sha256": "994e7b195d6f2288bd27d23465a9721d582ba6185ac8b26f78b0849be32c9eb0"
     },
     {
       "path": "static/app.js",
@@ -57,7 +57,7 @@
     },
     {
       "path": "static/i18n.js",
-      "sha256": "ceb55eee528ca9f0b22b6a7ed9332771ad09ceccd442cc7470b07717b123dfdd"
+      "sha256": "8c0dac7fa17806a4b5b9152f678a03a2d6f26c39c3d404d7855c2de5e1ce66fb"
     },
     {
       "path": "static/index.html",

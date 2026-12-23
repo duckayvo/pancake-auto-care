@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PANCAKE AUTO CARE — máy chủ web (chỉ dùng thư viện chuẩn của Python).
+"""P-Care Auto — máy chủ web (chỉ dùng thư viện chuẩn của Python).
 
 Chạy:  python3 server.py            (mặc định http://localhost:5070)
 Biến môi trường: PORT, HOST, PANCAKE_AUTO_CARE_SECRET, PANCAKE_AUTO_CARE_DB
@@ -1269,7 +1269,7 @@ def main():
     threading.Thread(target=scheduler_loop, daemon=True).start()
     host = "127.0.0.1" if os.environ.get("PAC_DESKTOP") == "1" else HOST
     server = ThreadingHTTPServer((host, PORT), Handler)
-    print(f"PANCAKE AUTO CARE đang chạy tại http://localhost:{PORT}")
+    print(f"P-Care Auto đang chạy tại http://localhost:{PORT}")
     print("Đăng nhập lần đầu: admin / admin123 (hệ thống sẽ yêu cầu đổi mật khẩu)")
     if os.environ.get("PAC_DESKTOP") == "1" and os.environ.get("PAC_NO_BROWSER") != "1":
         def _open_browser():

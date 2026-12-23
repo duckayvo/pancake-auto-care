@@ -1,4 +1,4 @@
-// PANCAKE AUTO CARE — vỏ ứng dụng desktop Windows (Tauri).
+// P-Care Auto — vỏ ứng dụng desktop Windows (Tauri).
 // Khởi động máy chủ nội bộ (Python đóng gói kèm) rồi mở giao diện trong
 // cửa sổ riêng; đóng cửa sổ thì thu xuống khay hệ thống chạy nền.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -93,7 +93,7 @@ fn main() {
                 "main",
                 WebviewUrl::External(url.parse().unwrap()),
             )
-            .title("PANCAKE AUTO CARE")
+            .title("P-Care Auto")
             .inner_size(1280.0, 820.0)
             .min_inner_size(900.0, 600.0)
             .build()?;
@@ -108,12 +108,12 @@ fn main() {
             });
 
             // Khay hệ thống: mở lại / thoát hẳn
-            let open_item = MenuItem::with_id(app, "open", "Mở PANCAKE AUTO CARE", true, None::<&str>)?;
+            let open_item = MenuItem::with_id(app, "open", "Mở P-Care Auto", true, None::<&str>)?;
             let quit_item = MenuItem::with_id(app, "quit", "Thoát hẳn", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open_item, &quit_item])?;
             let _tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("PANCAKE AUTO CARE — đang chạy nền")
+                .tooltip("P-Care Auto — đang chạy nền")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -141,5 +141,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("Không khởi động được PANCAKE AUTO CARE");
+        .expect("Không khởi động được P-Care Auto");
 }
