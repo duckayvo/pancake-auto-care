@@ -696,6 +696,14 @@ const VIEWS = {
           <div><label>Tối đa tin chăm sóc mỗi Page mỗi ngày (0 = không giới hạn)</label>
           <input id="ar-daily-limit" type="number" min="0" value="${esc(s.daily_limit_per_page || "0")}"></div>
         </div>
+        <div class="form-grid">
+          <div><label>Hỏi han khách im lặng (xem tin không trả lời)</label>
+          <select id="ar-silence"><option value="1" ${s.silence_care_enabled !== "0" ? "selected" : ""}>Bật, hỏi han đoán băn khoăn</option>
+          <option value="0" ${s.silence_care_enabled === "0" ? "selected" : ""}>Tắt</option></select></div>
+          <div><label>Số ngày hỏi han tối đa</label>
+          <input id="ar-silence-days" type="number" min="1" max="14" value="${esc(s.silence_care_days || "7")}"></div>
+        </div>
+        <p class="hint">Khách im lặng sau tin của shop từ 4 giờ: app gửi tin hỏi han đoán băn khoăn về giá, chất lượng, giao hàng, cách dùng. Khách vẫn im lặng thì mỗi ngày một tin nhẹ nhàng, khách trả lời là dừng ngay.</p>
         <label>Kiến thức chung (Page chưa gán thương hiệu sẽ dùng phần này)</label>
         <textarea id="ar-knowledge" style="min-height:130px">${esc(s.auto_reply_knowledge || "")}</textarea>
         <button class="btn primary" style="margin-top:12px" onclick="saveAutoReply()">Lưu cấu hình</button>
@@ -1751,6 +1759,8 @@ async function saveAutoReply() {
       quiet_start: $("#ar-quiet-start").value,
       quiet_end: $("#ar-quiet-end").value,
       daily_limit_per_page: $("#ar-daily-limit").value,
+      silence_care_enabled: $("#ar-silence").value,
+      silence_care_days: $("#ar-silence-days").value,
       auto_reply_knowledge: $("#ar-knowledge").value } });
     toast(t("saved")); go("autoreply");
   } catch (e) { toast(e.message); }

@@ -646,8 +646,17 @@ def send_followup(scheduled_row, now=None, manual=False):
     """Gửi một tin chăm sóc đã đến lịch. Kiểm tra lại TOÀN BỘ điều kiện trước khi gửi."""
     now = now or db.now_utc()
     cust = db.query_one("SELECT * FROM customers WHERE id=?", (scheduled_row["customer_id"],))
-    campaign = db.query_one("SELECT * FROM campaigns WHERE id=?", (scheduled_row["campaign_id"],)) \
-        if scheduled_row.get("campaign_id") else campaign_for(cust)
+    if scheduled_row.get("step", 0) >= 101:
+        campaign = None  # chuỗi hỏi han khách im lặng, không gắn chiến dịch
+        # Khách đã trả lời sau khi lên lịch -> dừng hỏi han ngay
+        if cust.get("last_customer_at") and cust.get("last_staff_at") and \
+                cust["last_customer_at"] > cust["last_staff_at"]:
+            db.execute("UPDATE scheduled SET status='cancelled', cancel_reason='customer_replied' "
+                       "WHERE id=?", (scheduled_row["id"],))
+            return {"sent": False, "reason": "customer_replied"}
+    else:
+        campaign = db.query_one("SELECT * FROM campaigns WHERE id=?", (scheduled_row["campaign_id"],)) \
+            if scheduled_row.get("campaign_id") else campaign_for(cust)
     page = db.query_one("SELECT * FROM pages WHERE id=?", (cust["page_ref"],)) if cust.get("page_ref") else None
 
     # Chiếm quyền gửi (chống 2 tiến trình gửi trùng một lịch)
@@ -683,7 +692,10 @@ def send_followup(scheduled_row, now=None, manual=False):
     # Soạn nội dung: AI hoặc mẫu tin của bước
     step = scheduled_row["step"]
     page_name = page["name"].replace(" (Sandbox)", "") if page else ""
-    if campaign and campaign.get("use_ai"):
+    if step >= 101:  # chuỗi hỏi han khách im lặng
+        content = silence_message(cust, step - 100)
+        template_image = ""
+    elif campaign and campaign.get("use_ai"):
         content = generate_ai_message(cust, page_name, campaign.get("ai_style", "friendly"), step)
     else:
         content = ""
@@ -768,7 +780,9 @@ def send_followup(scheduled_row, now=None, manual=False):
     )
     # Lên lịch bước tiếp theo nếu còn
     cust = db.query_one("SELECT * FROM customers WHERE id=?", (cust["id"],))
-    if campaign:
+    if step >= 101:
+        schedule_silence_next(cust, step - 100, now)
+    elif campaign:
         nxt = ensure_schedule(cust, campaign, now)
         if not nxt:
             db.execute("UPDATE customers SET next_followup_at=NULL WHERE id=?", (cust["id"],))
@@ -791,6 +805,10 @@ def run_tick(now=None):
     if _last_refresh is None or (now - _last_refresh).total_seconds() >= 120:
         refresh_statuses(now)
         _last_refresh = now
+    try:
+        schedule_silence_care(now)
+    except Exception:
+        pass
     due = db.query(
         "SELECT * FROM scheduled WHERE status='pending' AND scheduled_at<=? ORDER BY scheduled_at",
         (db.iso(now),),
@@ -1305,3 +1323,88 @@ def maybe_auto_reply(page, customer, body, when):
         "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,api_response,created_at)"
         " VALUES(?,NULL,0,?,?,?,?,?)",
         (customer["id"], content, db.iso(now), status, api_response, db.iso(now)))
+
+
+SILENCE_MESSAGES = [
+    "Dạ em thấy {pron} chưa phản hồi, chắc {pron} còn đang cân nhắc ạ. "
+    "{pron_cap} đang băn khoăn về giá, chất lượng hay cách sử dụng ạ? "
+    "{pron_cap} cứ nói thật với em, em tư vấn đúng nhu cầu, không mua cũng không sao ạ.",
+    "Dạ em chào {pron}, hôm nay {pron} có rảnh không ạ? "
+    "Nhiều khách của em cũng hay lo sản phẩm có hợp với mình không. "
+    "{pron_cap} cho em biết điều {pron} lo nhất, em kiểm tra giúp {pron} nhé.",
+    "Dạ em gửi {pron} thêm thông tin để {pron} yên tâm ạ: sản phẩm bên em là hàng nhập khẩu chính hãng, "
+    "có mã vạch rõ ràng. {pron_cap} muốn em gửi ảnh thật và thông tin chi tiết không ạ?",
+    "Dạ {pron} ơi, nếu {pron} còn băn khoăn về giao hàng hay thanh toán thì em giải thích rõ giúp {pron} ạ. "
+    "{pron_cap} ở khu vực nào để em báo thời gian giao dự kiến nhé?",
+    "Dạ em hỏi thăm {pron} một chút ạ, nhu cầu của {pron} hiện tại còn cần em hỗ trợ không ạ? "
+    "Nếu {pron} đã chọn được nơi khác rồi cũng không sao, {pron} cứ cho em biết để em không làm phiền {pron} nữa nhé.",
+    "Dạ {pron} ơi, em vẫn giữ thông tin tư vấn cho {pron} ạ. "
+    "{pron_cap} cần em so sánh giúp các lựa chọn để dễ quyết định hơn không ạ?",
+    "Dạ em chào {pron}, đây là lần em hỏi thăm cuối trong đợt này để tránh làm phiền {pron} ạ. "
+    "Khi nào {pron} cần tư vấn thêm, {pron} cứ nhắn lại cho em bất cứ lúc nào nhé. "
+    "Em chúc {pron} một ngày thật vui ạ.",
+]
+
+def silence_message(customer, day):
+    pron = pronoun(customer)
+    text = SILENCE_MESSAGES[min(max(day, 1), len(SILENCE_MESSAGES)) - 1]
+    return text.format(pron=pron, pron_cap=pron.capitalize())
+
+def schedule_silence_next(customer, day_done, now):
+    """Lên lịch hỏi han ngày tiếp theo nếu khách vẫn im lặng."""
+    try:
+        max_days = int(db.get_setting("silence_care_days", "7"))
+    except ValueError:
+        max_days = 7
+    if day_done >= max_days:
+        return None
+    if customer.get("blocked") or customer.get("opted_out"):
+        return None
+    when = now + timedelta(days=1)
+    key = f"silence:{customer['id']}:{customer.get('last_customer_at') or ''}:{day_done + 1}"
+    try:
+        return db.execute(
+            "INSERT INTO scheduled(customer_id,campaign_id,step,scheduled_at,status,"
+            "idempotency_key,created_at) VALUES(?,NULL,?,?, 'pending',?,?)",
+            (customer["id"], 101 + day_done, db.iso(when), key, db.iso(now)))
+    except Exception:
+        return None
+
+def schedule_silence_care(now=None):
+    """Khách xem tin không trả lời: bắt đầu chuỗi hỏi han đoán băn khoăn.
+
+    Điều kiện: tin cuối là của shop/AI, khách im lặng ít nhất 4 giờ,
+    chưa chặn/từ chối, chưa có lịch hỏi han đang chờ.
+    """
+    now = now or db.now_utc()
+    if db.get_setting("silence_care_enabled", "1") != "1":
+        return 0
+    created = 0
+    rows = db.query(
+        "SELECT * FROM customers WHERE blocked=0 AND opted_out=0 "
+        "AND last_staff_at IS NOT NULL "
+        "AND (last_customer_at IS NULL OR last_staff_at > last_customer_at)")
+    for cust in rows:
+        last_staff = db.parse_iso(cust["last_staff_at"])
+        if not last_staff or (now - last_staff).total_seconds() < 4 * 3600:
+            continue
+        pending = db.query_one(
+            "SELECT id FROM scheduled WHERE customer_id=? AND step>=101 AND status='pending'",
+            (cust["id"],))
+        if pending:
+            continue
+        done = db.query_one(
+            "SELECT COUNT(*) AS n FROM history WHERE customer_id=? AND step>=101 "
+            "AND status IN ('success','dry_run')", (cust["id"],))
+        if done and done["n"] > 0:
+            continue  # chuỗi đã chạy, bước tiếp theo do schedule_silence_next lo
+        key = f"silence:{cust['id']}:{cust.get('last_customer_at') or ''}:1"
+        try:
+            db.execute(
+                "INSERT INTO scheduled(customer_id,campaign_id,step,scheduled_at,status,"
+                "idempotency_key,created_at) VALUES(?,NULL,101,?,'pending',?,?)",
+                (cust["id"], db.iso(now), key, db.iso(now)))
+            created += 1
+        except Exception:
+            pass
+    return created

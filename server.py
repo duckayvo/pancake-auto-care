@@ -1224,7 +1224,7 @@ class Handler(BaseHTTPRequestHandler):
     def get_settings(self):
         keys = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
                 "poll_interval_seconds", "max_sends_per_tick", "send_gap_seconds", "vary_icons", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
-                "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge", "auto_reply_mode", "quiet_start", "quiet_end", "daily_limit_per_page"]
+                "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge", "auto_reply_mode", "quiet_start", "quiet_end", "daily_limit_per_page", "silence_care_enabled", "silence_care_days"]
         out = {k: db.get_setting(k) for k in keys}
         out["ai_api_key_set"] = bool(security.decrypt_secret(db.get_setting("ai_api_key_enc")))
         out["webhook_secret_set"] = bool(security.decrypt_secret(db.get_setting("webhook_secret_enc")))
@@ -1236,7 +1236,7 @@ class Handler(BaseHTTPRequestHandler):
     def put_settings(self, body, user):
         allowed = ["language", "dry_run", "update_url", "timezone_offset_hours", "messaging_window_hours",
                    "poll_interval_seconds", "max_sends_per_tick", "send_gap_seconds", "vary_icons", "care_all_customers", "ai_provider", "ai_base_url", "ai_model",
-                   "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge", "auto_reply_mode", "quiet_start", "quiet_end", "daily_limit_per_page"]
+                   "data_retention_days", "optout_keywords", "order_keywords", "auto_reply_enabled", "auto_reply_knowledge", "auto_reply_mode", "quiet_start", "quiet_end", "daily_limit_per_page", "silence_care_enabled", "silence_care_days"]
         for k in allowed:
             if k in body:
                 if k == "update_url" and not lic.is_owner():

@@ -1,11 +1,11 @@
 {
-  "version": "5.1.0",
+  "version": "5.2.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.1.0: 18 sản phẩm G&M, chi tiết chỉnh sửa sản phẩm, AI tư vấn theo tâm lý khách",
+  "notes": "Bản 5.2.0: hỏi han khách im lặng đoán băn khoăn, chăm sóc từng ngày",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "c0eacacd7e27bbf341d21e7e0e2997a363840a210d8e358d4babaebd765b5bfd"
+      "sha256": "e791457c25b99d69f3d5ca028f6a7f6d88f7e2d85af5162a92a8c5f3aecf59b0"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,11 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "e18ffe8ff00d90c97de9cd474bbf8091ce62376609fa4cc8891873af17a780a1"
+      "sha256": "08c6a2a00214c5c80733c6a12c97fa41c3020196b50c372c7f859fd84c3a2b30"
     },
     {
       "path": "app/engine.py",
-      "sha256": "6cfe4a304d06dcfc54a3c244dd6fee4ab7c7a55cd7ea1962a1c440edf8d57d8e"
+      "sha256": "98716807cacdf5656a7c302f4e82c6f4d9de7794a69dd11ca8e4cf3f40106df4"
     },
     {
       "path": "app/gm_catalog.json",
@@ -49,11 +49,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "630426c9354c71654d0f35663f32dad457e4d82b3d3119a8217f02766ea0c5f0"
+      "sha256": "401665bece8ec2ffe476dea285bbb5fa93b5050eaa05bda022dfa06f6eda7226"
     },
     {
       "path": "static/app.js",
-      "sha256": "c856a6650ef45c0cc225a50f5f8cd4cdd256ff0a0d9839b6609a588bbd5a80ac"
+      "sha256": "c5780b5fdee4ba96bfd99c0d3e137850be172682b99c352e188447c0505e6bd3"
     },
     {
       "path": "static/i18n.js",

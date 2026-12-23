@@ -283,6 +283,8 @@ DEFAULT_SETTINGS = {
     "quiet_start": "22:00",
     "quiet_end": "07:00",
     "daily_limit_per_page": "0",
+    "silence_care_enabled": "1",
+    "silence_care_days": "7",
     "auto_reply_knowledge": "",
     "order_keywords": "đặt hàng,chốt đơn,mình lấy,lấy 1,lấy một,order,cho mình đặt",
 }
