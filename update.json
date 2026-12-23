@@ -1,11 +1,11 @@
 {
-  "version": "5.8.2",
+  "version": "5.8.3",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.8.2: giọng Bé P-Care chậm hơn, ngắt nghỉ rõ ràng",
+  "notes": "Bản 5.8.3: nút Hướng dẫn Bé P-Care luôn hiện ở cột chức năng",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "0e45abe37bad7f90a3c17be9b067d17168eadb2a2e2b64602e7b3c99b70ebf1c"
+      "sha256": "8d051f489bcda0c465d05511b526f187cfd4d60cffde7fae12a90cc1ddba853e"
     },
     {
       "path": "app/__init__.py",
@@ -61,7 +61,7 @@
     },
     {
       "path": "static/index.html",
-      "sha256": "d2e760642bffc8caf550b2519c4542dcf4b2e73fec7f93a7cd3093c343a81224"
+      "sha256": "0be04e5a0682035c2d3fa6643778a3797aea1c13df77eb38da1a1a5744cc7e05"
     },
     {
       "path": "static/style.css",
