@@ -2132,3 +2132,26 @@ async function loadTodayBoard() {
 }
 setInterval(() => { if (document.getElementById("today-board")) loadTodayBoard(); }, 60000);
 document.addEventListener("DOMContentLoaded", () => setTimeout(loadTodayBoard, 1500));
+
+// Đưa Hướng dẫn, Chế độ đơn giản, Đăng xuất, Tắt ứng dụng vào cột chức năng
+document.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    const nav = document.getElementById("main-nav");
+    if (!nav || document.getElementById("nav-extra")) return;
+    const extra = document.createElement("div");
+    extra.id = "nav-extra";
+    extra.innerHTML = `
+      <button class="nav-item" onclick="localStorage.removeItem('pac_guide_voice_asked');localStorage.setItem('pac_guide_per_view','1');showGuide(0)">🐣 Hướng dẫn Bé P-Care</button>
+      <button class="nav-item" onclick="toggleSimpleMode()">🧭 Chế độ đơn giản</button>
+      <button class="nav-item" onclick="document.getElementById('logout-btn').click()">🚪 Đăng xuất</button>
+      <button class="nav-item" onclick="document.getElementById('shutdown-btn').click()">⏻ Tắt ứng dụng</button>`;
+    nav.appendChild(extra);
+    ["simple-mode-btn", "logout-btn", "shutdown-btn"].forEach((id) => {
+      const b = document.getElementById(id);
+      if (b) b.style.display = "none";
+    });
+    document.querySelectorAll(".sidebar-foot .btn.ghost").forEach((b) => {
+      if (b.textContent.includes("Hướng dẫn")) b.style.display = "none";
+    });
+  }, 800);
+});

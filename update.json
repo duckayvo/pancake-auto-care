@@ -1,11 +1,11 @@
 {
-  "version": "6.0.1",
+  "version": "6.0.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.0.1: sửa nút Chế độ đơn giản đồng bộ giao diện",
+  "notes": "Bản 6.0.2: đưa Hướng dẫn, Chế độ đơn giản, Đăng xuất, Tắt ứng dụng vào cột chức năng",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "cf3701cb2416e87a99c0e77dbd0518fc4fc27e390f025c024e6ed1c389c928e0"
+      "sha256": "8adcc17e039842d2f4d92ca25f72a8963ede072c885ef5f762c0682b87c6d872"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "5c3331c1e8d0d16aed266499c92fdebdb51f4f850c51ee835e6f5fd5a80a8ef9"
+      "sha256": "d95cc72ac04f7270a9e4a648892a343ca9d6722078a86b8057f522f668b680b1"
     },
     {
       "path": "static/i18n.js",
