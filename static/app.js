@@ -809,13 +809,13 @@ const VIEWS = {
       <label>Lọc mẫu câu theo Page</label>
       <select id="tpl-page-filter" onchange="filterTemplates()">
         <option value="">Tất cả Page</option>
-        ${[...new Set(CACHE.templates.map(x => x.category).filter(Boolean))].map(c =>
+        ${[...new Set(CACHE.templates.map(x => x.category).filter(c => c && c.startsWith("Mẫu AI - ")))].map(c =>
           `<option value="${esc(c)}">${esc(c.replace("Mẫu AI - ", ""))}</option>`).join("")}
       </select></div>
       ${CACHE.templates.map(tpl => `<div class="card tpl-card" data-category="${esc(tpl.category || "")}">
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:260px"><b>${esc(tpl.name)}</b>
-            <span class="badge b-new">${esc(t("cat_" + tpl.category))}</span>
+            <span class="badge b-new">${esc((tpl.category || "").startsWith("Mẫu AI - ") ? tpl.category.replace("Mẫu AI - ", "") : t("cat_" + tpl.category))}</span>
             <span class="badge b-waiting">${esc(t("style_" + tpl.style))}</span>
             <p style="margin-top:8px">${esc(tpl.body)}</p></div>
           <div style="display:flex;gap:8px;align-items:flex-start">

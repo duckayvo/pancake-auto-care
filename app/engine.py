@@ -1142,6 +1142,61 @@ HANDOFF_KEYWORDS = ["khiếu nại", "phàn nàn", "lừa", "hoàn tiền", "tr�
                     "gặp nhân viên", "gọi điện", "số điện thoại"]
 
 
+def _page_group(name):
+    """Nhóm Page theo tên thật trên Pancake, để chọn đúng bộ mẫu câu AI."""
+    n = (name or "").lower()
+    if "much moore" in n or "bulla" in n:
+        return "kem"
+    if "gm cosmetics" in n or "g&m" in n or "cosmetics việt nam" in n:
+        return "gm"
+    if "hoa anh" in n:
+        return "hoa_anh"
+    return ""
+
+
+def _ai_script_for(page, question):
+    """Mẫu câu AI theo Page (mục Mẫu tin nhắn, category 'Mẫu AI - <Page>').
+
+    Bản 5.4.0 chỉ nạp mẫu vào giao diện mà engine chưa đọc, nên sửa mẫu
+    không có tác dụng. Hàm này nối mẫu vào trả lời tự động: chọn đúng bộ
+    mẫu của Page rồi chọn mẫu theo ý định câu hỏi. Câu hỏi giá không dùng
+    mẫu chung chung mà để nhánh giá báo giá thật từ catalog.
+    """
+    if not page:
+        return None
+    group = _page_group(page.get("name"))
+    if not group:
+        return None
+    rows = db.query(
+        "SELECT name, category, body FROM templates"
+        " WHERE category LIKE 'Mẫu AI - %' ORDER BY id")
+    mine = [r for r in rows if _page_group(r["category"]) == group]
+    if not mine:
+        return None
+    q = (question or "").lower()
+
+    def pick(*name_keys):
+        for r in mine:
+            if any(k in r["name"].lower() for k in name_keys):
+                return r["body"]
+        return None
+
+    if any(k in q for k in ["doanh nghiệp", "số lượng lớn", "mua sỉ", "đại lý"]):
+        return pick("doanh nghiệp")
+    if any(k in q for k in ["tết", "set quà", "giỏ quà", "hộp quà"]):
+        return pick("set quà")
+    if any(k in q for k in ["giao hàng", "ship", "vận chuyển", "giao tận"]):
+        return pick("giao hàng")
+    if any(k in q for k in ["da khô", "nứt nẻ", "bong tróc", "khô ráp"]):
+        return pick("da khô")
+    if any(k in q for k in ["vị nào", "chọn vị", "trẻ nhỏ", "cho bé", "gia đình"]):
+        return pick("chọn vị")
+    if any(k in q for k in ["chào", "hello", "hi ", "tư vấn", "quan tâm",
+                            "inbox", "cho em hỏi", "mình hỏi"]):
+        return pick("chào khách mới")
+    return None
+
+
 def generate_auto_reply(customer, question, page=None):
     """Soạn trả lời tự động từ kiến thức của THƯƠNG HIỆU gắn với Page
     (cách ly brand: Page thuộc brand nào chỉ dùng kiến thức brand đó)."""
@@ -1168,6 +1223,10 @@ def generate_auto_reply(customer, question, page=None):
                 best, best_score = ln, score
         if best and best_score >= 2:
             return greet + best + f" {pron.capitalize()} cần em tư vấn thêm phần nào không ạ?"
+    # Mẫu câu AI theo Page mà chủ shop đã duyệt/sửa trong Mẫu tin nhắn
+    script = _ai_script_for(page, question)
+    if script:
+        return script
     # Kịch bản theo tâm lý khách: do dự giá, lo chất lượng, mua tặng, cho bé
     if any(k in q for k in ["đắt", "mắc", "cao quá", "rẻ hơn", "bớt", "giảm thêm"]):
         return greet + ("Em hiểu " + pron + " muốn cân nhắc kỹ trước khi mua ạ. "
