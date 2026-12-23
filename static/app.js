@@ -562,15 +562,32 @@ const VIEWS = {
           <div><label>Giá khuyến mãi (đ, để trống nếu không)</label><input id="prod-promo" type="number" min="0"></div>
           <div><label>Giá bán sỉ (đ)</label><input id="prod-wholesale" type="number" min="0"></div>
           <div><label>Mã SKU</label><input id="prod-sku"></div>
+          <div><label>Phân loại sản phẩm</label><input id="prod-cat" placeholder="Ví dụ: Set quà Tết, Kem nhập khẩu"></div>
         </div>
         <label>Mô tả và cách dùng</label><textarea id="prod-desc" style="min-height:80px"></textarea>
         <button class="btn primary" style="margin-top:12px" onclick="createProduct()">Thêm sản phẩm</button>
         <p class="hint">AI chỉ báo giá đúng trong catalog này, không tự bịa giá. Sản phẩm gắn thương hiệu nào chỉ hiện cho Page của thương hiệu đó.</p>
       </div>
-      <div class="card"><h3>Danh sách sản phẩm (${d.products.length})</h3>
+      <div class="card"><h3>Danh sách sản phẩm (<span id="prod-count">${d.products.length}</span>)</h3>
+      <div class="form-grid" style="margin-bottom:12px">
+        <div><label>Tìm kiếm sản phẩm</label>
+        <input id="prod-search" placeholder="Nhập tên, mã SKU, thành phần..." oninput="filterProducts()"></div>
+        <div><label>Phân loại</label><select id="prod-category" onchange="filterProducts()">
+          <option value="">Tất cả phân loại</option>
+          ${[...new Set(d.products.map(p => p.category).filter(Boolean))].map(c =>
+            `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+        </select></div>
+        <div><label>Khoảng giá</label><select id="prod-price" onchange="filterProducts()">
+          <option value="">Mọi mức giá</option>
+          <option value="0-300000">Dưới 300.000đ</option>
+          <option value="300000-1000000">300.000đ – 1.000.000đ</option>
+          <option value="1000000-1500000">1.000.000đ – 1.500.000đ</option>
+          <option value="1500000-99999999">Trên 1.500.000đ</option>
+        </select></div>
+      </div>
       <div class="table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Thương hiệu</th>
       <th>Giá lẻ</th><th>Giá KM</th><th>Giá sỉ</th><th></th></tr></thead><tbody>
-      ${d.products.map(p => `<tr><td>${p.image_data ? `<img src="${p.image_data}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:10px">` : ""}<b>${esc(p.name)}</b>${p.sku ? `<br><span class="muted">${esc(p.sku)}</span>` : ""}</td>
+      ${d.products.map(p => `<tr class="prod-row" data-search="${esc((p.name + " " + (p.sku||"") + " " + (p.description||"")).toLowerCase())}" data-category="${esc(p.category || "")}" data-price="${p.price_promo || p.price_retail || 0}"><td>${p.image_data ? `<img src="${p.image_data}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:10px">` : ""}<b>${esc(p.name)}</b>${p.sku ? `<br><span class="muted">${esc(p.sku)}</span>` : ""}</td>
         <td>${esc(p.brand_name || "Chung")}</td><td>${money(p.price_retail)}</td>
         <td>${money(p.price_promo)}</td><td>${money(p.price_wholesale)}</td>
         <td><button class="btn small danger" onclick="deleteProduct(${p.id})">Xóa</button></td></tr>`).join("")
@@ -1638,6 +1655,7 @@ async function createProduct() {
       price_promo: Number($("#prod-promo").value || 0),
       price_wholesale: Number($("#prod-wholesale").value || 0),
       sku: $("#prod-sku").value.trim(),
+      category: $("#prod-cat").value.trim(),
       description: $("#prod-desc").value } });
     toast(t("saved")); go("products");
   } catch (e) { toast(e.message); }
@@ -1741,4 +1759,23 @@ async function toggleDryRun(dry) {
     await api("/api/settings", { method: "PUT", body: { ...s, dry_run: dry ? "1" : "0" } });
     go("autoreply");
   } catch (e) { toast(e.message); }
+}
+
+function filterProducts() {
+  const q = (document.querySelector("#prod-search").value || "").toLowerCase();
+  const cat = document.querySelector("#prod-category").value;
+  const range = document.querySelector("#prod-price").value;
+  let shown = 0;
+  document.querySelectorAll(".prod-row").forEach(row => {
+    let ok = (!q || row.dataset.search.includes(q)) &&
+             (!cat || row.dataset.category === cat);
+    if (ok && range) {
+      const [lo, hi] = range.split("-").map(Number);
+      const price = Number(row.dataset.price || 0);
+      ok = price >= lo && price <= hi;
+    }
+    row.style.display = ok ? "" : "none";
+    if (ok) shown++;
+  });
+  document.querySelector("#prod-count").textContent = shown;
 }

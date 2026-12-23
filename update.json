@@ -1,11 +1,11 @@
 {
-  "version": "4.9.0",
+  "version": "5.0.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 4.9.0: mục Tự động trả lời riêng, cấu hình chi tiết an toàn",
+  "notes": "Bản 5.0.0: 24 set quà Tết Hoa Anh, phân loại và lọc tìm kiếm sản phẩm",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "b9c635e14ee1fd055bbf8779b20efb85b5eff17d66df342c4735683297373176"
+      "sha256": "1cc3d76ac7c21a664e79848fd481e9791016451b244e7de5feeeb9bea5fd2184"
     },
     {
       "path": "app/__init__.py",
@@ -13,7 +13,7 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "7d700b8e62baae582a8e07e5b84d3346e677cb543c52b0a08e2435da96e9eab4"
+      "sha256": "33ab9b9f9482e361c5965b81cd4ef1274ecf3cb15d956be7be52a88fd1fc8079"
     },
     {
       "path": "app/engine.py",
@@ -36,16 +36,20 @@
       "sha256": "d15f6ac3ebbf9d5278f4f69213c6f4500ac0c9b07a7962d1dd80007277312d13"
     },
     {
+      "path": "app/tet_catalog.json",
+      "sha256": "9349184cb783de018428e70b3635c128c72de0ccc3d1ae85d42a6a2e03dc30c0"
+    },
+    {
       "path": "app/updater.py",
       "sha256": "fa9f558d0a6c7695ed21014a70d47f15c37b2efd1a8922199db0a7028cf48d9d"
     },
     {
       "path": "server.py",
-      "sha256": "7f1daa6db48564624df5a47704d9de9b02c577cf76c5d4e1479ca134420ca1c3"
+      "sha256": "72f7fb2ddc7e64650e785ac614ae400fb2f58742f8d17ceb17a260f515f8dded"
     },
     {
       "path": "static/app.js",
-      "sha256": "fd481d775532334bb0e0894ce04360be99df0b3c23fd1ec4a3e065c8bf3b5d92"
+      "sha256": "de5f98040e06de551fa1a29bfc89befe1b430d52e123a81c1bd025834397b8eb"
     },
     {
       "path": "static/i18n.js",

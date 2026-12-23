@@ -346,6 +346,8 @@ def init_db(seed=True):
         prcols = [r[1] for r in conn().execute("PRAGMA table_info(products)").fetchall()]
         if prcols and "image_data" not in prcols:
             conn().execute("ALTER TABLE products ADD COLUMN image_data TEXT NOT NULL DEFAULT ''")
+        if prcols and "category" not in prcols:
+            conn().execute("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT ''")
         tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)").fetchall()]
         if "image_data" not in tcols:
             conn().execute("ALTER TABLE templates ADD COLUMN image_data TEXT NOT NULL DEFAULT ''")
@@ -396,6 +398,24 @@ def init_db(seed=True):
                             (item["name"], item["sku"], item["description"],
                              item["price_retail"], item["image_data"], iso(now_utc())))
                 set_setting("kem_catalog_imported", "1")
+            execute("UPDATE products SET category='Kem nhập khẩu' WHERE category='' AND name LIKE 'Kem %'")
+        except Exception:
+            pass
+    if query_one("SELECT key FROM settings WHERE key='tet_catalog_imported'") is None:
+        try:
+                import json as _json, os as _os
+                path = _os.path.join(_os.path.dirname(__file__), "tet_catalog.json")
+                if _os.path.exists(path):
+                    for item in _json.load(open(path, encoding="utf-8")):
+                        exists = query_one("SELECT id FROM products WHERE sku=?", (item["sku"],))
+                        if not exists:
+                            execute(
+                                "INSERT INTO products(brand_id,name,sku,description,usage,category,"
+                                "price_retail,price_wholesale,price_promo,active,image_data,created_at)"
+                                " VALUES(NULL,?,?,?,'',?,?,0,0,1,?,?)",
+                                (item["name"], item["sku"], item["description"], item["category"],
+                                 item["price_retail"], item["image_data"], iso(now_utc())))
+                    set_setting("tet_catalog_imported", "1")
         except Exception:
             pass
     for k, v in DEFAULT_SETTINGS.items():

@@ -929,11 +929,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Hãy nhập tên sản phẩm."}, 400)
             rid = db.execute(
                 "INSERT INTO products(brand_id,name,sku,description,usage,price_retail,"
-                "price_wholesale,price_promo,active,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                "price_wholesale,price_promo,active,category,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 (body.get("brand_id") or None, body["name"].strip(), body.get("sku", ""),
                  body.get("description", ""), body.get("usage", ""),
                  int(body.get("price_retail") or 0), int(body.get("price_wholesale") or 0),
-                 int(body.get("price_promo") or 0), 1 if body.get("active", True) else 0, now))
+                 int(body.get("price_promo") or 0), 1 if body.get("active", True) else 0,
+                 body.get("category", ""), now))
             return self.send_json({"ok": True, "id": rid})
         if m and method == "PUT":
             rid = int(m.group(1))
