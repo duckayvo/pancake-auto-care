@@ -1391,6 +1391,22 @@ def maybe_auto_reply(page, customer, body, when):
             client = PancakeClient(page["page_id"], token)
             result = client.send_inbox_message(customer["conversation_id"], content)
             api_response = json.dumps(result)[:500]
+            # Gửi kèm ảnh sản phẩm đang tư vấn để khách dễ hình dung
+            try:
+                _prods = db.query("SELECT * FROM products WHERE active=1 AND image_data LIKE 'data:%'")
+                _match = [pr for pr in _prods
+                          if any(w in q for w in pr["name"].lower().split() if len(w) > 3)]
+                if _match:
+                    _img = _match[0]["image_data"]
+                    _header, _b64 = _img.split(",", 1)
+                    _ctype = _header.split(";")[0].replace("data:", "") or "image/jpeg"
+                    _ext = _ctype.split("/")[-1].replace("jpeg", "jpg")
+                    import base64 as _b64mod
+                    _cid = client.upload_content(f"san-pham.{_ext}", _b64mod.b64decode(_b64), _ctype)
+                    client.send_inbox_image(customer["conversation_id"], _cid)
+                    api_response += " | đã gửi kèm ảnh sản phẩm"
+            except Exception:
+                pass
     except Exception as e:
         status, api_response = "failed", str(e)[:400]
     db.execute(

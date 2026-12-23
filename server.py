@@ -944,7 +944,7 @@ class Handler(BaseHTTPRequestHandler):
             db.execute(
                 "UPDATE products SET brand_id=?,name=?,sku=?,description=?,usage=?,"
                 "price_retail=?,price_wholesale=?,price_promo=?,active=?,category=?,"
-                "image_data=? WHERE id=?",
+                "image_data=?,extra_images=? WHERE id=?",
                 (body.get("brand_id", row["brand_id"]) or None,
                  body.get("name", row["name"]), body.get("sku", row["sku"]),
                  body.get("description", row["description"]), body.get("usage", row["usage"]),
@@ -953,7 +953,8 @@ class Handler(BaseHTTPRequestHandler):
                  int(body.get("price_promo", row["price_promo"]) or 0),
                  1 if body.get("active", row["active"]) else 0,
                  body.get("category", row.get("category", "")),
-                 body.get("image_data", row.get("image_data", "")), rid))
+                 body.get("image_data", row.get("image_data", "")),
+                 body.get("extra_images", row.get("extra_images", "[]")), rid))
             return self.send_json({"ok": True})
         if m and method == "DELETE":
             db.execute("DELETE FROM products WHERE id=?", (int(m.group(1)),))

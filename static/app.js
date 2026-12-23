@@ -313,6 +313,7 @@ async function go(view) {
     await refreshCache();
     await VIEWS[view](el);
     injectPageFilter(el);
+    if (!localStorage.getItem("pac_guide_done")) showGuide(0);
   } catch (e) {
     el.innerHTML = `<div class="card empty">${esc(e.message)}</div>`;
   }
@@ -1839,6 +1840,11 @@ async function openProduct(id) {
     <button class="btn small" onclick="closeDrawer()">Đóng</button>
     <h3 style="margin-top:12px">Chi tiết sản phẩm</h3>
     ${p.image_data ? `<img src="${p.image_data}" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#fff">` : ""}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      ${(JSON.parse(p.extra_images || "[]")).map(src => `<img src="${src}" style="width:84px;height:84px;object-fit:cover;border-radius:10px">`).join("")}
+    </div>
+    <label>Thêm ảnh sản phẩm (chọn nhiều ảnh)</label>
+    <input id="ep-extra-images" type="file" accept="image/*" multiple>
     <label>Tên sản phẩm</label><input id="ep-name" value="${esc(p.name)}">
     <div class="form-grid">
       <div><label>Mã SKU / Barcode</label><input id="ep-sku" value="${esc(p.sku || "")}"></div>
@@ -1867,6 +1873,16 @@ async function saveProduct() {
     price_promo: Number(document.querySelector("#ep-promo").value || 0),
     description: document.querySelector("#ep-desc").value,
     usage: document.querySelector("#ep-usage").value };
+  const extraFiles = document.querySelector("#ep-extra-images").files;
+  if (extraFiles.length) {
+    const existing = JSON.parse(p.extra_images || "[]");
+    for (const f of extraFiles) {
+      existing.push(await new Promise(res => {
+        const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f);
+      }));
+    }
+    body.extra_images = JSON.stringify(existing);
+  }
   const file = document.querySelector("#ep-image").files[0];
   if (file) {
     body.image_data = await new Promise(res => {
@@ -1941,4 +1957,44 @@ function switchTemplateSection(section, btn) {
   document.querySelectorAll(".tpl-card").forEach(card => {
     card.style.display = card.dataset.section === section ? "" : "none";
   });
+}
+
+const GUIDE_STEPS = [
+  ["Tổng quan", "Xem nhanh số khách, tin đã gửi, khách phản hồi và đơn hàng theo ngày. Lọc theo Page ở trên cùng để xem riêng từng Page."],
+  ["Khách hàng", "Danh sách khách đồng bộ từ Pancake mỗi 30 giây. Bấm vào khách để xem hội thoại, ảnh, thẻ, số điện thoại và ghi chú."],
+  ["Chi tiết khách hàng", "Khách chia 4 tab: đã mua, chưa mua có số điện thoại, chưa mua cần chăm sóc, đã chặn Page. Lọc theo Page và tìm theo tên hoặc số điện thoại."],
+  ["Tự động chăm sóc", "Bật tắt chăm sóc tự động, xem khách sắp đến lượt gửi tin. App chăm sóc mọi khách trừ khách chặn Page hoặc từ chối nhận tin."],
+  ["Chiến dịch", "Tạo chiến dịch chăm sóc theo khoảng thời gian khách nhắn, lọc theo thẻ Pancake gồm và loại trừ, xem tiến độ gửi."],
+  ["Mẫu tin nhắn", "Hai phần: mẫu chăm sóc khách và kịch bản tư vấn khách mới theo từng Page, từng sản phẩm. Anh sửa mẫu, AI dùng bản anh duyệt."],
+  ["Quản lý thương hiệu", "Tạo thương hiệu, nhập kiến thức AI và gắn Page vào thương hiệu để AI tư vấn đúng từng Page, không lẫn giá và chính sách."],
+  ["Quản lý sản phẩm", "Kho sản phẩm kèm ảnh, giá, mô tả. Lọc theo phân loại và khoảng giá, bấm Chi tiết để sửa thông tin và thêm nhiều ảnh."],
+  ["Chương trình ưu đãi", "Thêm ưu đãi, bật chương trình đang chạy, tắt chương trình hết hạn, bật lại khi dùng tiếp. AI chỉ giới thiệu ưu đãi đang bật."],
+  ["Tự động trả lời", "Bật tắt AI trả lời khách mới, chọn duyệt nháp hoặc tự gửi, giờ yên lặng, hỏi han khách im lặng. Tắt là app không tự gửi tin nào."],
+  ["AI Lab", "Phòng thử AI: nhập câu hỏi mẫu, xem AI hiểu ý định gì và soạn câu trả lời ra sao, không gửi cho khách thật."],
+  ["Trợ lý chốt đơn", "Khách có ý định mua, app tạo đơn nháp để nhân viên xác nhận. App không tự tạo đơn thật khi chưa kết nối POS."],
+  ["Lịch sử hoạt động", "Xem mọi tin đã gửi, lỗi gửi và lý do. Kiểm tra tại đây trước khi bật gửi thật."],
+  ["Báo cáo", "Thống kê hiệu quả chăm sóc theo ngày, chiến dịch và Page, xuất file khi cần."],
+  ["Kết nối Pancake", "Thêm Page bằng Page ID và token lấy trong Pancake, kiểm tra kết nối và đồng bộ. Token chỉ nhập trong app, không gửi qua chat."],
+  ["Cài đặt", "Giao diện sáng tối, chế độ Dry-run gửi thật, cập nhật phần mềm, sao lưu dữ liệu và bật lại hướng dẫn này."],
+];
+function showGuide(step) {
+  step = step || 0;
+  const [title, body] = GUIDE_STEPS[step];
+  const d = document.querySelector("#drawer");
+  d.innerHTML = `
+    <h3>Hướng dẫn sử dụng (${step + 1}/${GUIDE_STEPS.length})</h3>
+    <h4 style="margin:14px 0 8px">${title}</h4>
+    <p style="line-height:1.7">${body}</p>
+    <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
+      ${step > 0 ? `<button class="btn" onclick="showGuide(${step - 1})">Quay lại</button>` : ""}
+      ${step < GUIDE_STEPS.length - 1
+        ? `<button class="btn primary" onclick="showGuide(${step + 1})">Tiếp theo</button>`
+        : `<button class="btn primary" onclick="finishGuide()">Hoàn thành</button>`}
+      <button class="btn" onclick="finishGuide()">Bỏ qua hướng dẫn</button>
+    </div>`;
+  d.classList.remove("hidden");
+}
+function finishGuide() {
+  localStorage.setItem("pac_guide_done", "1");
+  closeDrawer();
 }

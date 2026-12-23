@@ -351,6 +351,8 @@ def init_db(seed=True):
         tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)")]
         if tcols and "page_ref" not in tcols:
             conn().execute("ALTER TABLE templates ADD COLUMN page_ref INTEGER")
+        if prcols and "extra_images" not in prcols:
+            conn().execute("ALTER TABLE products ADD COLUMN extra_images TEXT NOT NULL DEFAULT '[]'")
         if prcols and "category" not in prcols:
             conn().execute("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT ''")
         tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)").fetchall()]
@@ -451,6 +453,10 @@ def init_db(seed=True):
                     if _f == "gm_catalog.json":
                         execute("UPDATE products SET description=? WHERE sku=? AND length(description)<120",
                                 (_item.get("description", ""), _item["sku"]))
+                        if _item.get("extra_images"):
+                            import json as _json
+                            execute("UPDATE products SET extra_images=? WHERE sku=? AND (extra_images='[]' OR extra_images='')",
+                                    (_json.dumps(_item["extra_images"]), _item["sku"]))
     except Exception:
         pass
     if query_one("SELECT key FROM settings WHERE key='ai_scripts_seeded'") is None:

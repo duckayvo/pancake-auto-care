@@ -1,11 +1,11 @@
 {
-  "version": "5.5.0",
+  "version": "5.6.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.5.0: Mẫu tin nhắn 2 phần, kịch bản theo Page và sản phẩm, mô tả G&M chi tiết",
+  "notes": "Bản 5.6.0: nhiều ảnh G&M mỗi sản phẩm, AI gửi kèm ảnh, hướng dẫn người mới",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "8a5d49cf16ce9c09fbd6111bf4b27e27282f36fd97d7af86f85cda85c8acb799"
+      "sha256": "e51f139763c0958d77e9454ad75fc927c601dad6512842bdf94a79a8e755374c"
     },
     {
       "path": "app/__init__.py",
@@ -13,15 +13,15 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "2bd0cab786f0f161d839e7c44b28c410bae4941d744e056b4f9680d3b9190f45"
+      "sha256": "6343ee54ba011e512eb05dca1150993cd6e5d2fc8c4076f8f6897639a3c38610"
     },
     {
       "path": "app/engine.py",
-      "sha256": "fc6f20d50e2c5531f0911c63c2c3a7220dbf6c9b8fcd93f45a39907ac42821ae"
+      "sha256": "3ecea2e877a515ce5497347c490fc3e7119787350e1cf17301d0c8d149af4890"
     },
     {
       "path": "app/gm_catalog.json",
-      "sha256": "31e2012995d155ec67f86a52284bbfb3cc287be6a0f2956eb42de64d27d9a577"
+      "sha256": "0499d7d56e5828aa8fc22be98da9307afedf31e5c770708ca767fb611c246ca9"
     },
     {
       "path": "app/kem_catalog.json",
@@ -49,11 +49,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "656f96356c49bab893811ef9d07a88e8c762e838a7e49a2994c8272338ff26dd"
+      "sha256": "2755f07e7021ef7615fe67fb28d616e071595e113d6e5d12d31bdd84c85febb5"
     },
     {
       "path": "static/app.js",
-      "sha256": "a490f1f171a64030ded80a5a991117722fcad53eb6a84e7aedeb1110d294aee2"
+      "sha256": "37990811565af1f2345e0088ee179c1d8b1bce65dcdcf06a34a23650bdef1b89"
     },
     {
       "path": "static/i18n.js",
