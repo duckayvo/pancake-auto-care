@@ -1,11 +1,11 @@
 {
-  "version": "5.0.3",
+  "version": "5.1.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.0.3: sửa lỗi hiển thị Chi tiết khách hàng",
+  "notes": "Bản 5.1.0: 18 sản phẩm G&M, chi tiết chỉnh sửa sản phẩm, AI tư vấn theo tâm lý khách",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "8a723e9a76698029a9278389490bb3a79049d034f05c2ba01adc849a84a3cf2c"
+      "sha256": "c0eacacd7e27bbf341d21e7e0e2997a363840a210d8e358d4babaebd765b5bfd"
     },
     {
       "path": "app/__init__.py",
@@ -13,11 +13,15 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "33ab9b9f9482e361c5965b81cd4ef1274ecf3cb15d956be7be52a88fd1fc8079"
+      "sha256": "e18ffe8ff00d90c97de9cd474bbf8091ce62376609fa4cc8891873af17a780a1"
     },
     {
       "path": "app/engine.py",
-      "sha256": "6827218f5e25b1169374de2032ed3b435387eefd9c59c5e1bbac4a32f01ab708"
+      "sha256": "6cfe4a304d06dcfc54a3c244dd6fee4ab7c7a55cd7ea1962a1c440edf8d57d8e"
+    },
+    {
+      "path": "app/gm_catalog.json",
+      "sha256": "20d60790763185f18d1e203303f36a56ba1e360bcc459e5068e7d00f51ee3aef"
     },
     {
       "path": "app/kem_catalog.json",
@@ -45,11 +49,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "72f7fb2ddc7e64650e785ac614ae400fb2f58742f8d17ceb17a260f515f8dded"
+      "sha256": "630426c9354c71654d0f35663f32dad457e4d82b3d3119a8217f02766ea0c5f0"
     },
     {
       "path": "static/app.js",
-      "sha256": "924047252ee1feac0a32c6fdeaa83b378e6dcf460814585d703b0b4876b2024f"
+      "sha256": "c856a6650ef45c0cc225a50f5f8cd4cdd256ff0a0d9839b6609a588bbd5a80ac"
     },
     {
       "path": "static/i18n.js",

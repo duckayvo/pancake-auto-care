@@ -418,6 +418,22 @@ def init_db(seed=True):
                     set_setting("tet_catalog_imported", "1")
         except Exception:
             pass
+    if query_one("SELECT key FROM settings WHERE key='gm_catalog_imported'") is None:
+        try:
+            import json as _json, os as _os
+            path = _os.path.join(_os.path.dirname(__file__), "gm_catalog.json")
+            if _os.path.exists(path):
+                for item in _json.load(open(path, encoding="utf-8")):
+                    if not query_one("SELECT id FROM products WHERE sku=?", (item["sku"],)):
+                        execute(
+                            "INSERT INTO products(brand_id,name,sku,description,usage,category,"
+                            "price_retail,price_wholesale,price_promo,active,image_data,created_at)"
+                            " VALUES(NULL,?,?,?,'',?,?,0,0,1,?,?)",
+                            (item["name"], item["sku"], item["description"], item["category"],
+                             item["price_retail"], item["image_data"], iso(now_utc())))
+                set_setting("gm_catalog_imported", "1")
+        except Exception:
+            pass
     for k, v in DEFAULT_SETTINGS.items():
         if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
             set_setting(k, v)

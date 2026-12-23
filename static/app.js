@@ -600,7 +600,8 @@ const VIEWS = {
       ${d.products.map(p => `<tr class="prod-row" data-search="${esc((p.name + " " + (p.sku||"") + " " + (p.description||"")).toLowerCase())}" data-category="${esc(p.category || "")}" data-price="${p.price_promo || p.price_retail || 0}"><td>${p.image_data ? `<img src="${p.image_data}" style="width:56px;height:56px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:10px">` : ""}<b>${esc(p.name)}</b>${p.sku ? `<br><span class="muted">${esc(p.sku)}</span>` : ""}</td>
         <td>${esc(p.brand_name || "Chung")}</td><td>${money(p.price_retail)}</td>
         <td>${money(p.price_promo)}</td><td>${money(p.price_wholesale)}</td>
-        <td><button class="btn small danger" onclick="deleteProduct(${p.id})">Xóa</button></td></tr>`).join("")
+        <td><button class="btn small" onclick="openProduct(${p.id})">Chi tiết</button>
+        <button class="btn small danger" onclick="deleteProduct(${p.id})">Xóa</button></td></tr>`).join("")
         || '<tr><td colspan="6" class="empty">Chưa có sản phẩm nào.</td></tr>'}
       </tbody></table></div></div>`;
   },
@@ -1795,4 +1796,59 @@ function switchCustomerTab(key, btn) {
   document.querySelector("#cust-tab-" + key).style.display = "";
   btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
+}
+
+async function openProduct(id) {
+  const d = await api("/api/products");
+  const p = d.products.find(x => x.id === id);
+  if (!p) { toast("Không tìm thấy sản phẩm"); return; }
+  window._editProduct = p;
+  const money = v => Number(v || 0).toLocaleString("vi-VN") + "đ";
+  document.querySelector("#drawer").innerHTML = `
+    <button class="btn small" onclick="closeDrawer()">Đóng</button>
+    <h3 style="margin-top:12px">Chi tiết sản phẩm</h3>
+    ${p.image_data ? `<img src="${p.image_data}" style="width:100%;max-height:300px;object-fit:contain;border-radius:14px;background:#fff">` : ""}
+    <label>Tên sản phẩm</label><input id="ep-name" value="${esc(p.name)}">
+    <div class="form-grid">
+      <div><label>Mã SKU / Barcode</label><input id="ep-sku" value="${esc(p.sku || "")}"></div>
+      <div><label>Phân loại</label><input id="ep-category" value="${esc(p.category || "")}"></div>
+      <div><label>Giá bán lẻ (đ)</label><input id="ep-retail" type="number" value="${p.price_retail || 0}"></div>
+      <div><label>Giá khuyến mãi (đ, 0 = không)</label><input id="ep-promo" type="number" value="${p.price_promo || 0}"></div>
+    </div>
+    <label>Mô tả / thành phần</label>
+    <textarea id="ep-desc" style="min-height:110px">${esc(p.description || "")}</textarea>
+    <label>Cách dùng / lưu ý tư vấn</label>
+    <textarea id="ep-usage" style="min-height:80px">${esc(p.usage || "")}</textarea>
+    <label>Đổi ảnh sản phẩm</label>
+    <input id="ep-image" type="file" accept="image/*">
+    <p class="hint">Giá hiện tại AI đang báo khách: <b>${money(p.price_promo || p.price_retail)}</b>.
+    Sửa xong bấm Lưu, AI sẽ dùng thông tin mới ngay.</p>
+    <button class="btn primary" onclick="saveProduct()">Lưu thay đổi</button>`;
+  document.querySelector("#drawer").classList.remove("hidden");
+}
+async function saveProduct() {
+  const p = window._editProduct;
+  const body = { ...p,
+    name: document.querySelector("#ep-name").value.trim(),
+    sku: document.querySelector("#ep-sku").value.trim(),
+    category: document.querySelector("#ep-category").value.trim(),
+    price_retail: Number(document.querySelector("#ep-retail").value || 0),
+    price_promo: Number(document.querySelector("#ep-promo").value || 0),
+    description: document.querySelector("#ep-desc").value,
+    usage: document.querySelector("#ep-usage").value };
+  const file = document.querySelector("#ep-image").files[0];
+  if (file) {
+    body.image_data = await new Promise(res => {
+      const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file);
+    });
+  }
+  try {
+    await api("/api/products/" + p.id, { method: "PUT", body });
+    toast(t("saved")); closeDrawer(); go("products");
+  } catch (e) { toast(e.message); }
+}
+
+function closeDrawer() {
+  const d = document.querySelector("#drawer");
+  if (d) { d.classList.add("hidden"); d.innerHTML = ""; }
 }

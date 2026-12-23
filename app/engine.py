@@ -1150,6 +1150,35 @@ def generate_auto_reply(customer, question, page=None):
                 best, best_score = ln, score
         if best and best_score >= 2:
             return greet + best + f" {pron.capitalize()} cần em tư vấn thêm phần nào không ạ?"
+    # Kịch bản theo tâm lý khách: do dự giá, lo chất lượng, mua tặng, cho bé
+    if any(k in q for k in ["đắt", "mắc", "cao quá", "rẻ hơn", "bớt", "giảm thêm"]):
+        return greet + ("Em hiểu " + pron + " muốn cân nhắc kỹ trước khi mua ạ. "
+            "Giá bên em là giá bán lẻ chính hãng, sản phẩm nhập khẩu có mã vạch rõ ràng. "
+            + pron.capitalize() + " cho em biết ngân sách dự kiến, em chọn giúp " + pron +
+            " dòng phù hợp nhất trong tầm giá đó nhé.")
+    if any(k in q for k in ["chính hãng", "thật không", "giả", "uy tín", "nguồn gốc", "xuất xứ"]):
+        return greet + ("Dạ sản phẩm bên em là hàng nhập khẩu chính hãng, có mã vạch và thông tin "
+            "nhà nhập khẩu rõ ràng ạ. " + pron.capitalize() +
+            " muốn em gửi ảnh sản phẩm và thông tin chi tiết để " + pron + " kiểm tra trước không ạ?")
+    if any(k in q for k in ["tặng", "quà", "biếu", "sinh nhật", "tết"]):
+        return greet + ("Dạ mua tặng thì mình nên chọn set nhìn sang và dễ dùng ạ. "
+            + pron.capitalize() + " tặng cho ai và ngân sách khoảng bao nhiêu, "
+            "em gợi ý giúp " + pron + " 2-3 lựa chọn phù hợp nhất nhé.")
+    if any(k in q for k in ["em bé", "trẻ", "sơ sinh", "con em", "bé nhà"]):
+        return greet + ("Dạ với bé thì mình ưu tiên dòng dịu nhẹ chuyên cho trẻ nhỏ ạ. "
+            "Bé nhà mình bao nhiêu tháng rồi " + pron + ", em tư vấn đúng dòng phù hợp cho bé nhé.")
+    if any(k in q for k in ["da khô", "nứt", "bong tróc", "khô ráp", "nẻ"]):
+        return greet + ("Dạ da khô nứt nẻ thì mình ưu tiên dòng dưỡng ẩm sâu ạ. "
+            + pron.capitalize() + " dùng cho mặt hay toàn thân, em chọn giúp " + pron +
+            " sản phẩm và cách dùng phù hợp nhé.")
+    if any(k in q for k in ["mụn", "dầu", "nhờn", "lỗ chân lông"]):
+        return greet + ("Dạ da dầu mụn thì mình cần làm sạch nhưng không làm khô căng da ạ. "
+            + pron.capitalize() + " đang dùng sữa rửa mặt nào rồi, em tư vấn giúp " + pron +
+            " dòng kiểm soát dầu phù hợp nhé.")
+    if any(k in q for k in ["để em suy nghĩ", "suy nghĩ thêm", "để sau", "chưa cần", "xem thêm"]):
+        return greet + ("Dạ vâng ạ, " + pron + " cứ cân nhắc thoải mái. Em gửi " + pron +
+            " thông tin tóm tắt để khi cần " + pron + " xem lại cho tiện nhé. "
+            "Có điểm nào " + pron + " còn lăn tăn, em giải đáp thêm giúp " + pron + " ạ?")
     if any(k in q for k in ["khuyến mãi", "giảm giá", "ưu đãi", "freeship", "miễn phí ship", "tặng"]):
         brand_id = page.get("brand_id") if page else None
         promos = db.query(

@@ -943,14 +943,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Không tìm thấy sản phẩm."}, 404)
             db.execute(
                 "UPDATE products SET brand_id=?,name=?,sku=?,description=?,usage=?,"
-                "price_retail=?,price_wholesale=?,price_promo=?,active=? WHERE id=?",
+                "price_retail=?,price_wholesale=?,price_promo=?,active=?,category=?,"
+                "image_data=? WHERE id=?",
                 (body.get("brand_id", row["brand_id"]) or None,
                  body.get("name", row["name"]), body.get("sku", row["sku"]),
                  body.get("description", row["description"]), body.get("usage", row["usage"]),
                  int(body.get("price_retail", row["price_retail"]) or 0),
                  int(body.get("price_wholesale", row["price_wholesale"]) or 0),
                  int(body.get("price_promo", row["price_promo"]) or 0),
-                 1 if body.get("active", row["active"]) else 0, rid))
+                 1 if body.get("active", row["active"]) else 0,
+                 body.get("category", row.get("category", "")),
+                 body.get("image_data", row.get("image_data", "")), rid))
             return self.send_json({"ok": True})
         if m and method == "DELETE":
             db.execute("DELETE FROM products WHERE id=?", (int(m.group(1)),))
