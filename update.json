@@ -1,11 +1,11 @@
 {
-  "version": "5.6.1",
+  "version": "5.7.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.6.1: cuộn độc lập cột chức năng và nội dung, thanh cuộn ngang dọc",
+  "notes": "Bản 5.7.0: logo mới P-Care Auto của Đức và Quỳnh",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "2c2f0d4da5b789d344f2f8ee0362020161b6687a3900e94cfccdebcda2e8ec18"
+      "sha256": "794a495980132b2741146c50652467ad5e5bf4b0e8f1695b2af12572c35d6008"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "37990811565af1f2345e0088ee179c1d8b1bce65dcdcf06a34a23650bdef1b89"
+      "sha256": "7f2bc3ecff33fc82ce727bf619602311e1696cc8e2719fa0b2eda415e3b0f326"
     },
     {
       "path": "static/i18n.js",
@@ -61,7 +61,7 @@
     },
     {
       "path": "static/index.html",
-      "sha256": "d9609c4e2a75fb36f646817a647b7cf46e4b84b0dc18efdc2edc1acd1785d1ba"
+      "sha256": "d2e760642bffc8caf550b2519c4542dcf4b2e73fec7f93a7cd3093c343a81224"
     },
     {
       "path": "static/style.css",

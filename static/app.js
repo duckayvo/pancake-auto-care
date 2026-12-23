@@ -167,7 +167,7 @@ async function boot() {
     if (!confirm(t("shutdown_confirm"))) return;
     try { await api("/api/shutdown", { method: "POST" }); } catch (e) { /* máy chủ tắt ngay */ }
     document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif">
-      <div style="text-align:center"><h2>PANCAKE AUTO CARE</h2><p>${esc(t("shutdown_done"))}</p></div></div>`;
+      <div style="text-align:center"><h2>P-Care Auto</h2><p>${esc(t("shutdown_done"))}</p></div></div>`;
   };
   $("#engine-run-btn").onclick = async () => {
     try {
