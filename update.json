@@ -1,11 +1,11 @@
 {
-  "version": "5.8.0",
+  "version": "5.8.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.8.0: linh vật Bé P-Care hướng dẫn từng chức năng, giọng nói hoặc văn bản",
+  "notes": "Bản 5.8.1: giọng nói Bé P-Care đóng gói sẵn trong app, máy nào cũng nghe được",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "9de5986a86cd88a2fe559a78a5c5f3fd6856a825c52217de5e892c9015bbac86"
+      "sha256": "62c1572b33dad18969931fa8c8cb960a093adbfa9ca5fd4c955f640eb61b9b58"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "2df272387927218b5e8cb6162b2753e6f5a68a721acf0b27e51c51791699362e"
+      "sha256": "11dc900a791f2749b17e9ffe90d4544178933145a55968ce46c5cba9313a36ca"
     },
     {
       "path": "static/i18n.js",
