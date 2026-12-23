@@ -436,6 +436,17 @@ def init_db(seed=True):
                 set_setting("gm_catalog_imported", "1")
         except Exception:
             pass
+    # Bổ sung mô tả/cách dùng cho sản phẩm đã nạp từ các catalog
+    try:
+        import json as _json, os as _os
+        for _f in ("kem_catalog.json", "tet_catalog.json", "gm_catalog.json"):
+            _p = _os.path.join(_os.path.dirname(__file__), _f)
+            if _os.path.exists(_p):
+                for _item in _json.load(open(_p, encoding="utf-8")):
+                    execute("UPDATE products SET usage=? WHERE sku=? AND (usage='' OR usage IS NULL)",
+                            (_item.get("usage", ""), _item["sku"]))
+    except Exception:
+        pass
     for k, v in DEFAULT_SETTINGS.items():
         if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
             set_setting(k, v)

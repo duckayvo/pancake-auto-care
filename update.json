@@ -1,11 +1,11 @@
 {
-  "version": "5.2.1",
+  "version": "5.3.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.2.1: lọc Page trong Chi tiết khách hàng, không giới hạn số Page bản test",
+  "notes": "Bản 5.3.0: lọc Page mọi đầu mục, mô tả chi tiết 63 sản phẩm",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "4e001f5f34a8940927b497e5657a1bba9a35094b2c1f992de2fbee40af237d5b"
+      "sha256": "d92973800706e6107fce68570df8589348db4a4127663e491f5bc2ff630f1450"
     },
     {
       "path": "app/__init__.py",
@@ -13,7 +13,7 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "08c6a2a00214c5c80733c6a12c97fa41c3020196b50c372c7f859fd84c3a2b30"
+      "sha256": "739cba7afcc0a9e6d02eb8957e501c348e80cfe650a0c21f85349419b443c685"
     },
     {
       "path": "app/engine.py",
@@ -21,11 +21,11 @@
     },
     {
       "path": "app/gm_catalog.json",
-      "sha256": "20d60790763185f18d1e203303f36a56ba1e360bcc459e5068e7d00f51ee3aef"
+      "sha256": "dcefb90c558143d6dc8bdff01ad97ed9ade8b45998fddb2f8a73cb7f73e42ead"
     },
     {
       "path": "app/kem_catalog.json",
-      "sha256": "0bd0b47d376e2ad14a23dc2a574b86f8effc2ce0db32afd18f292ff1da2789eb"
+      "sha256": "6561fdb7769a0e0ebece7d1edab9fc5a6d9f688319a003a1eeba48e9ccb0858a"
     },
     {
       "path": "app/license.py",
@@ -41,7 +41,7 @@
     },
     {
       "path": "app/tet_catalog.json",
-      "sha256": "9349184cb783de018428e70b3635c128c72de0ccc3d1ae85d42a6a2e03dc30c0"
+      "sha256": "917a8d5b4dd114891bbcd0c147cb1e27a515c880576da4f11a7130f94b116834"
     },
     {
       "path": "app/updater.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "bba02ca81c868125c01a0ff670342d190242999685e8deff4f9e103b2fcc44a2"
+      "sha256": "8e94a8196e3e80ade8b3d062c7722c29b4e4b2f77c3638522b530b221bd7fe7a"
     },
     {
       "path": "static/i18n.js",

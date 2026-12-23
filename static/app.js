@@ -312,6 +312,7 @@ async function go(view) {
   try {
     await refreshCache();
     await VIEWS[view](el);
+    injectPageFilter(el);
   } catch (e) {
     el.innerHTML = `<div class="card empty">${esc(e.message)}</div>`;
   }
@@ -1881,4 +1882,38 @@ function filterCustomerDetailPage() {
                (!q || row.dataset.search.includes(q));
     row.style.display = ok ? "" : "none";
   });
+}
+
+/* Lọc theo Page dùng chung cho mọi đầu mục */
+function injectPageFilter(el) {
+  if (document.querySelector("#global-page-filter")) return;
+  const bar = document.createElement("div");
+  bar.className = "card";
+  bar.style.cssText = "display:flex;gap:12px;align-items:end;margin-bottom:14px;padding:12px 16px";
+  bar.innerHTML = `<div style="min-width:280px"><label>Lọc theo Page</label>
+    <select id="global-page-filter" onchange="applyGlobalPageFilter()">
+      <option value="">Tất cả Page</option>
+      ${CACHE.pages.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("")}
+    </select></div>
+    <span class="hint" id="global-page-note">Đang xem dữ liệu của tất cả Page</span>`;
+  el.prepend(bar);
+}
+function applyGlobalPageFilter() {
+  const page = document.querySelector("#global-page-filter").value;
+  document.querySelector("#global-page-note").textContent =
+    page ? "Đang lọc dữ liệu của Page: " + page : "Đang xem dữ liệu của tất cả Page";
+  // Lọc các hàng có gắn Page; hàng không gắn Page (mẫu tin, sản phẩm chung) vẫn hiện
+  document.querySelectorAll("#view tr, #view .card").forEach(node => {
+    if (node.querySelector("#global-page-filter")) return;
+    const text = node.textContent || "";
+    const mentionsPage = CACHE.pages.some(p => text.includes(p.name));
+    if (!page || !mentionsPage || text.includes(page)) {
+      if (node.dataset.pageHidden) { node.style.display = ""; delete node.dataset.pageHidden; }
+    } else {
+      node.style.display = "none"; node.dataset.pageHidden = "1";
+    }
+  });
+  // Đồng bộ với bộ lọc Page riêng của Chi tiết khách hàng nếu có
+  const own = document.querySelector("#cust-detail-page");
+  if (own) { own.value = page; filterCustomerDetailPage(); }
 }
