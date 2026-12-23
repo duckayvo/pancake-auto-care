@@ -1,11 +1,11 @@
 {
-  "version": "5.4.1",
+  "version": "5.4.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Mẫu câu AI theo Page được engine trả lời tự động dùng thật; sửa nhãn lọc mẫu theo Page",
+  "notes": "Bản 5.4.2: sửa gấp lỗi gửi lặp tin, tắt tự động hoá là không gửi",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "d54a58a0fc0604d2701749790f0ada722fa103a560ab269f8f3af8eef4a4dd72"
+      "sha256": "d1b8014e913b51adba61c06e7938120a9864fb6d0da08cee7916063e5575981a"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "dbda7520d5ac2ce9a5bedd70ab54da5d9903aa58675846c715287388fc6ad861"
+      "sha256": "fc6f20d50e2c5531f0911c63c2c3a7220dbf6c9b8fcd93f45a39907ac42821ae"
     },
     {
       "path": "app/gm_catalog.json",

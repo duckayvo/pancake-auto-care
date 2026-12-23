@@ -714,6 +714,14 @@ def send_followup(scheduled_row, now=None, manual=False):
             content = generate_ai_message(cust, page_name, "friendly", step)
 
     content = personalize_message(content, cust, step)
+    _same = db.query_one(
+        "SELECT id FROM history WHERE customer_id=? AND content=? "
+        "AND status IN ('success','dry_run') AND created_at >= datetime('now','-1 day')",
+        (cust["id"], content))
+    if _same:
+        db.execute("UPDATE scheduled SET status='cancelled', cancel_reason='duplicate_content' "
+                   "WHERE id=?", (scheduled_row["id"],))
+        return {"sent": False, "reason": "duplicate_content"}
     is_live = bool(page and page.get("mode") == "live" and page.get("status") == "connected")
     dry_run = db.get_setting("dry_run", "1") == "1"
     api_response, fail_reason = "", ""
@@ -1321,6 +1329,16 @@ def maybe_auto_reply(page, customer, body, when):
         last_reply = db.parse_iso(recent.get("created_at"))
         if last_reply and (now - last_reply).total_seconds() < 60:
             return
+    # Chống lặp: cùng một nội dung khách chỉ trả lời một lần trong 24 giờ,
+    # dù đồng bộ Pancake đọc lại tin cũ nhiều vòng.
+    import hashlib as _hl
+    _hash = _hl.sha256((body or "").strip().lower().encode()).hexdigest()[:16]
+    _dup = db.query_one(
+        "SELECT id FROM history WHERE customer_id=? AND step=0 AND content LIKE ? "
+        "AND created_at >= datetime('now','-1 day')",
+        (customer["id"], "%[q:" + _hash + "]%"))
+    if _dup:
+        return
     q = (body or "").lower()
     intent = classify_intent(body)
     if customer.get("ai_mode") == "takeover":
@@ -1381,7 +1399,7 @@ def maybe_auto_reply(page, customer, body, when):
     db.execute(
         "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,api_response,created_at)"
         " VALUES(?,NULL,0,?,?,?,?,?)",
-        (customer["id"], content, db.iso(now), status, api_response, db.iso(now)))
+        (customer["id"], content + f" [q:{_hash}]", db.iso(now), status, api_response, db.iso(now)))
 
 
 SILENCE_MESSAGES = [
@@ -1438,6 +1456,8 @@ def schedule_silence_care(now=None):
     now = now or db.now_utc()
     if db.get_setting("silence_care_enabled", "1") != "1":
         return 0
+    if db.get_setting("auto_reply_enabled", "0") != "1":
+        return 0  # anh tắt tự động hoá thì app không tự gửi bất kỳ tin nào
     created = 0
     rows = db.query(
         "SELECT * FROM customers WHERE blocked=0 AND opted_out=0 "
