@@ -486,6 +486,80 @@ const VIEWS = {
 
   async customer_detail(el) {
     const d = await api("/api/customers?limit=1000");
+    const cs = d.customers;
+    const bought = cs.filter(c => c.order_status === "ordered" || c.status === "purchased");
+    const hasPhone = cs.filter(c => !bought.includes(c) && c.phone);
+    const needCare = cs.filter(c => !bought.includes(c) && !c.phone);
+    const blocked = cs.filter(c => c.blocked);
+    const row = c => `<tr onclick="openCustomer(${c.id})" style="cursor:pointer">
+      <td><b>${esc(c.name)}</b><br><small>${esc(c.page_name || "")}</small></td>
+      <td>${esc(c.phone || "—")}</td><td>${esc(c.address || "—")}</td>
+      <td>${esc(c.orders || "—")}</td>
+      <td>${(c.tags ? JSON.parse(c.tags || "[]") : []).map(tg => `<span class="badge b-pending">${esc(tg)}</span>`).join(" ") || "—"}</td>
+      <td>${fmtDate(c.last_customer_at)}</td></tr>`;
+    const table = list => list.length
+      ? `<div class="table-wrap"><table><thead><tr><th>Khách hàng</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Đơn hàng đã mua</th><th>Thẻ Pancake</th><th>Khách nhắn gần nhất</th></tr></thead>
+         <tbody>${list.map(row).join("")}</tbody></table></div>`
+      : `<p class="hint">Chưa có khách nào trong mục này.</p>`;
+    const tabs = [
+      ["bought", `🛒 Đã mua hàng (${bought.length})`, bought],
+      ["phone", `📱 Chưa mua, có số điện thoại (${hasPhone.length})`, hasPhone],
+      ["care", `💬 Chưa mua, cần chăm sóc (${needCare.length})`, needCare],
+      ["blocked", `🚫 Đã chặn Page (${blocked.length})`, blocked],
+    ];
+    el.innerHTML = `
+      <div class="segmented" style="margin-bottom:14px;flex-wrap:wrap">
+        ${tabs.map(([key, label], i) =>
+          `<button class="${i === 0 ? "active" : ""}" onclick="switchCustomerTab('${key}', this)">${label}</button>`).join("")}
+      </div>
+      ${tabs.map(([key, label, list], i) =>
+        `<div class="card cust-tab" id="cust-tab-${key}" style="${i === 0 ? "" : "display:none"}">
+           <h3>${label}</h3>${table(list)}</div>`).join("")}`;
+  },
+
+  async customers(el) {
+    const q = new URLSearchParams({
+      search: el.dataset.search || "", status: el.dataset.status || "",
+      page_id: el.dataset.page || "", from: el.dataset.from || "", to: el.dataset.to || "" });
+    const d = await api("/api/customers?" + q);
+    el.innerHTML = `
+      <div class="toolbar">
+        <input id="cust-search" placeholder="${esc(t("search_customer"))}" value="${esc(el.dataset.search || "")}" style="min-width:280px">
+        <select id="cust-status"><option value="">${t("all_statuses")}</option>
+          ${STATUSES.map(s => `<option value="${s}" ${el.dataset.status === s ? "selected" : ""}>${esc(t("st_" + s))}</option>`).join("")}
+        </select>
+        <select id="cust-page"><option value="">${t("all_pages")}</option>
+          ${CACHE.pages.map(p => `<option value="${p.id}" ${el.dataset.page == p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}
+        </select>
+        <label class="muted">${t("filter_from")}</label>
+        <input id="cust-from" type="date" value="${esc(el.dataset.from || "")}">
+        <label class="muted">${t("filter_to")}</label>
+        <input id="cust-to" type="date" value="${esc(el.dataset.to || "")}">
+      </div>
+      <div class="card"><div class="table-wrap"><table>
+        <thead><tr><th>${t("col_customer")}</th><th>${t("col_page")}</th><th>${t("col_product")}</th>
+        <th>${t("col_salesperson")}</th><th>${t("col_last_customer")}</th><th>${t("col_last_staff")}</th>
+        <th>${t("col_status")}</th><th>${t("col_followups")}</th><th>${t("col_next")}</th><th>${t("col_order")}</th></tr></thead>
+        <tbody>${d.customers.map(c => `<tr class="clickable" onclick="openCustomer(${c.id})">
+          <td><b>${esc(c.name)}</b><div class="muted">#${c.id} · ${esc(c.conversation_id)}</div></td>
+          <td>${esc(c.page_name)} <span class="badge ${c.page_mode === "live" ? "b-live" : "b-demo"}">${t(c.page_mode === "live" ? "live_badge" : "demo_badge")}</span></td><td>${esc(c.product)}</td><td>${esc(c.salesperson)}</td>
+          <td>${fmtTime(c.last_customer_at)}</td><td>${fmtTime(c.last_staff_at)}</td>
+          <td>${statusBadge(c.status)}</td><td>${c.followups_sent} ${t("times")}</td>
+          <td>${fmtTime(c.next_followup_at)}</td>
+          <td>${c.order_status === "ordered" ? "✓ " + t("ordered") : t("not_ordered")}</td></tr>`).join("")
+          || `<tr><td colspan="10" class="empty">${t("empty_data")}</td></tr>`}
+        </tbody></table></div></div>`;
+    let timer;
+    $("#cust-search").oninput = e => { clearTimeout(timer);
+      timer = setTimeout(() => { el.dataset.search = e.target.value; VIEWS.customers(el); }, 350); };
+    $("#cust-status").onchange = e => { el.dataset.status = e.target.value; VIEWS.customers(el); };
+    $("#cust-page").onchange = e => { el.dataset.page = e.target.value; VIEWS.customers(el); };
+    $("#cust-from").onchange = e => { el.dataset.from = e.target.value; VIEWS.customers(el); };
+    $("#cust-to").onchange = e => { el.dataset.to = e.target.value; VIEWS.customers(el); };
+  },
+
+  async customer_detail(el) {
+    const d = await api("/api/customers?limit=1000");
     const all = d.customers || [];
     const bought = all.filter(c => c.order_status === "ordered" || c.status === "purchased");
     const hasPhone = all.filter(c => !bought.includes(c) && c.phone);
@@ -1778,4 +1852,11 @@ function filterProducts() {
     if (ok) shown++;
   });
   document.querySelector("#prod-count").textContent = shown;
+}
+
+function switchCustomerTab(key, btn) {
+  document.querySelectorAll(".cust-tab").forEach(x => x.style.display = "none");
+  document.querySelector("#cust-tab-" + key).style.display = "";
+  btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
 }
