@@ -806,13 +806,17 @@ const VIEWS = {
       <div class="toolbar"><div class="spacer"></div>
         ${can("templates.manage") ? `<button class="btn primary" onclick="templateForm()">${t("btn_create")}</button>` : ""}</div>
       <div class="card"><p class="muted">${esc(t("variables_hint"))}</p>
+      <div class="segmented" style="margin-bottom:12px">
+        <button class="active" onclick="switchTemplateSection('care', this)">💬 Mẫu chăm sóc khách</button>
+        <button onclick="switchTemplateSection('script', this)">🎯 Kịch bản tư vấn khách mới theo Page</button>
+      </div>
       <label>Lọc mẫu câu theo Page</label>
       <select id="tpl-page-filter" onchange="filterTemplates()">
         <option value="">Tất cả Page</option>
         ${[...new Set(CACHE.templates.map(x => x.category).filter(c => c && c.startsWith("Mẫu AI - ")))].map(c =>
           `<option value="${esc(c)}">${esc(c.replace("Mẫu AI - ", ""))}</option>`).join("")}
       </select></div>
-      ${CACHE.templates.map(tpl => `<div class="card tpl-card" data-category="${esc(tpl.category || "")}">
+      ${CACHE.templates.map(tpl => `<div class="card tpl-card" data-category="${esc(tpl.category || "")}" data-section="${(tpl.category || "").startsWith("Mẫu AI") || (tpl.category || "").startsWith("Kịch bản") ? "script" : "care"}" style="${(tpl.category || "").startsWith("Mẫu AI") || (tpl.category || "").startsWith("Kịch bản") ? "display:none" : ""}">
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:260px"><b>${esc(tpl.name)}</b>
             <span class="badge b-new">${esc((tpl.category || "").startsWith("Mẫu AI - ") ? tpl.category.replace("Mẫu AI - ", "") : t("cat_" + tpl.category))}</span>
@@ -1928,5 +1932,13 @@ function filterTemplates() {
   const cat = document.querySelector("#tpl-page-filter").value;
   document.querySelectorAll(".tpl-card").forEach(card => {
     card.style.display = (!cat || card.dataset.category === cat) ? "" : "none";
+  });
+}
+
+function switchTemplateSection(section, btn) {
+  btn.parentElement.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  document.querySelectorAll(".tpl-card").forEach(card => {
+    card.style.display = card.dataset.section === section ? "" : "none";
   });
 }

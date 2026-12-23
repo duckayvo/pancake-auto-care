@@ -448,6 +448,9 @@ def init_db(seed=True):
                 for _item in _json.load(open(_p, encoding="utf-8")):
                     execute("UPDATE products SET usage=? WHERE sku=? AND (usage='' OR usage IS NULL)",
                             (_item.get("usage", ""), _item["sku"]))
+                    if _f == "gm_catalog.json":
+                        execute("UPDATE products SET description=? WHERE sku=? AND length(description)<120",
+                                (_item.get("description", ""), _item["sku"]))
     except Exception:
         pass
     if query_one("SELECT key FROM settings WHERE key='ai_scripts_seeded'") is None:
@@ -476,6 +479,24 @@ def init_db(seed=True):
                 execute("INSERT INTO templates(name,category,style,body,created_at,updated_at) VALUES(?,?,'friendly',?,?,?)",
                         (name, "Mẫu AI - " + page_name, body, iso(now_utc()), iso(now_utc())))
         set_setting("ai_scripts_seeded", "1")
+    if query_one("SELECT key FROM settings WHERE key='product_scripts_seeded'") is None:
+        pscripts = [
+            ("Kịch bản sản phẩm - GM Cosmetics", "Khách hỏi kem Lanolin",
+             "Dạ kem Lanolin G&M là dòng dưỡng ẩm sâu từ Úc, hợp da khô bong tróc ạ. Anh/chị dùng cho mặt hay toàn thân, em tư vấn dung tích 100g hay 250g cho tiết kiệm nhé. Giá bán lẻ em báo đúng theo catalog ạ."),
+            ("Kịch bản sản phẩm - GM Cosmetics", "Khách hỏi son dưỡng Papaya",
+             "Dạ son dưỡng P'URE Papaya Calendula dưỡng ẩm sâu cho môi khô nứt nẻ, thành phần tự nhiên từ đu đủ Úc ạ. Môi anh/chị khô nhiều hay chỉ cần dưỡng hằng ngày để em tư vấn cách dùng nhé."),
+            ("Kịch bản sản phẩm - GM Cosmetics", "Khách hỏi sữa rửa mặt nam",
+             "Dạ bên em có hai dòng cho nam: Tea Tree cho da dầu mụn và Rau Má Lemon Myrtle kiểm soát dầu phục hồi da ạ. Da anh thuộc loại nào để em chọn đúng dòng nhé."),
+            ("Kịch bản sản phẩm - Kem Much Moore Bulla", "Khách hỏi kem hộp lớn",
+             "Dạ kem hộp 2 lít hợp gia đình đông người hoặc đãi khách, hộp 1 lít gọn cho gia đình nhỏ ạ. Anh/chị thích vị nào, em báo giá và kiểm tra giao giữ lạnh khu vực của anh/chị nhé."),
+            ("Kịch bản sản phẩm - Hoa Anh", "Khách hỏi set quà Tết doanh nghiệp",
+             "Dạ set quà Tết Hoa Anh có nhiều mức giá, đóng hộp sang trọng, nhận đơn doanh nghiệp số lượng lớn ạ. Anh/chị dự kiến bao nhiêu set và ngân sách mỗi set để em gợi ý và chuyển nhân viên báo giá riêng nhé."),
+        ]
+        for cat, name, body in pscripts:
+            if not query_one("SELECT id FROM templates WHERE name=?", (name,)):
+                execute("INSERT INTO templates(name,category,style,body,created_at,updated_at) VALUES(?,?,'friendly',?,?,?)",
+                        (name, cat, body, iso(now_utc()), iso(now_utc())))
+        set_setting("product_scripts_seeded", "1")
     for k, v in DEFAULT_SETTINGS.items():
         if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
             set_setting(k, v)

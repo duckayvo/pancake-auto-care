@@ -1,11 +1,11 @@
 {
-  "version": "5.4.2",
+  "version": "5.5.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.4.2: sửa gấp lỗi gửi lặp tin, tắt tự động hoá là không gửi",
+  "notes": "Bản 5.5.0: Mẫu tin nhắn 2 phần, kịch bản theo Page và sản phẩm, mô tả G&M chi tiết",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "d1b8014e913b51adba61c06e7938120a9864fb6d0da08cee7916063e5575981a"
+      "sha256": "8a5d49cf16ce9c09fbd6111bf4b27e27282f36fd97d7af86f85cda85c8acb799"
     },
     {
       "path": "app/__init__.py",
@@ -13,7 +13,7 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "756f3a7e517ab6dd0c0fb7e43bbe0951db850de30560303d433681d5c646f94a"
+      "sha256": "2bd0cab786f0f161d839e7c44b28c410bae4941d744e056b4f9680d3b9190f45"
     },
     {
       "path": "app/engine.py",
@@ -21,7 +21,7 @@
     },
     {
       "path": "app/gm_catalog.json",
-      "sha256": "dcefb90c558143d6dc8bdff01ad97ed9ade8b45998fddb2f8a73cb7f73e42ead"
+      "sha256": "31e2012995d155ec67f86a52284bbfb3cc287be6a0f2956eb42de64d27d9a577"
     },
     {
       "path": "app/kem_catalog.json",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "2e4beacde3fa0a52ee57c59297b2073695ce07d3a59a95cb7634ddcadfbe082b"
+      "sha256": "a490f1f171a64030ded80a5a991117722fcad53eb6a84e7aedeb1110d294aee2"
     },
     {
       "path": "static/i18n.js",
