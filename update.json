@@ -1,11 +1,11 @@
 {
-  "version": "5.6.0",
+  "version": "5.6.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.6.0: nhiều ảnh G&M mỗi sản phẩm, AI gửi kèm ảnh, hướng dẫn người mới",
+  "notes": "Bản 5.6.1: cuộn độc lập cột chức năng và nội dung, thanh cuộn ngang dọc",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "e51f139763c0958d77e9454ad75fc927c601dad6512842bdf94a79a8e755374c"
+      "sha256": "2c2f0d4da5b789d344f2f8ee0362020161b6687a3900e94cfccdebcda2e8ec18"
     },
     {
       "path": "app/__init__.py",
@@ -65,7 +65,7 @@
     },
     {
       "path": "static/style.css",
-      "sha256": "28485eb5beb21ac7e0c3bf8c1416a0f24beadad605c1b7c74b1e9322e6136378"
+      "sha256": "7753e0bceba767e334456915dc1a3f18c2fa4c9bfbd27607bc1dff9ac189d802"
     }
   ]
 }
