@@ -348,6 +348,9 @@ def init_db(seed=True):
         prcols = [r[1] for r in conn().execute("PRAGMA table_info(products)").fetchall()]
         if prcols and "image_data" not in prcols:
             conn().execute("ALTER TABLE products ADD COLUMN image_data TEXT NOT NULL DEFAULT ''")
+        tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)")]
+        if tcols and "page_ref" not in tcols:
+            conn().execute("ALTER TABLE templates ADD COLUMN page_ref INTEGER")
         if prcols and "category" not in prcols:
             conn().execute("ALTER TABLE products ADD COLUMN category TEXT NOT NULL DEFAULT ''")
         tcols = [r[1] for r in conn().execute("PRAGMA table_info(templates)").fetchall()]
@@ -447,6 +450,32 @@ def init_db(seed=True):
                             (_item.get("usage", ""), _item["sku"]))
     except Exception:
         pass
+    if query_one("SELECT key FROM settings WHERE key='ai_scripts_seeded'") is None:
+        scripts = [
+            ("GM Cosmetics VIỆT NAM", "Chào khách mới G&M",
+             "Dạ em chào anh/chị ạ. G&M Cosmetics là thương hiệu mỹ phẩm từ Úc, chiết xuất thiên nhiên an toàn lành tính. Anh/chị đang quan tâm chăm sóc da mặt, da tay hay son dưỡng môi để em tư vấn đúng dòng ạ?"),
+            ("GM Cosmetics VIỆT NAM", "Tư vấn da khô G&M",
+             "Dạ da khô thì mình ưu tiên dòng dưỡng ẩm sâu của G&M như Lanolin Oil Vitamin E ạ. Anh/chị dùng cho mặt hay toàn thân để em chọn dung tích phù hợp nhé."),
+            ("GM Cosmetics VIỆT NAM", "Hỏi giá G&M",
+             "Dạ em báo giá bán lẻ chính hãng từng sản phẩm ạ. Anh/chị cho em biết sản phẩm anh/chị quan tâm, em báo giá và cách dùng chi tiết luôn nhé."),
+            ("Kem Much Moore và Bulla", "Chào khách mới Page kem",
+             "Dạ em chào anh/chị ạ. Bên em có kem Much Moore New Zealand và kem Bulla Úc nhập khẩu chính ngạch, hộp 1 lít và 2 lít nhiều vị. Anh/chị thích vị trái cây, socola hay vani để em gợi ý ạ?"),
+            ("Kem Much Moore và Bulla", "Tư vấn chọn vị kem",
+             "Dạ nếu nhà mình có trẻ nhỏ, vị vani và dâu dễ ăn ạ. Anh/chị mua ăn gia đình hay đãi khách để em chọn hộp 1 lít hay 2 lít cho tiết kiệm nhé."),
+            ("Kem Much Moore và Bulla", "Giao hàng kem",
+             "Dạ kem bên em giao giữ lạnh để đảm bảo chất lượng ạ. Anh/chị ở khu vực nào để em báo thời gian giao và phí ship chính xác nhé."),
+            ("Hoa Anh Xuất Nhập Khẩu", "Chào khách mới Hoa Anh",
+             "Dạ em chào anh/chị ạ. Hoa Anh nhập khẩu chính ngạch các sản phẩm từ Úc gồm mỹ phẩm G&M, kem Much Moore Bulla và set quà Tết. Anh/chị đang cần tư vấn nhóm sản phẩm nào ạ?"),
+            ("Hoa Anh Xuất Nhập Khẩu", "Tư vấn set quà Tết",
+             "Dạ set quà Tết Hoa Anh có nhiều mức giá từ 1 triệu đến gần 3 triệu, đóng hộp sang trọng phù hợp biếu gia đình và đối tác. Anh/chị tặng cho ai và ngân sách khoảng bao nhiêu để em gợi ý set phù hợp ạ?"),
+            ("Hoa Anh Xuất Nhập Khẩu", "Khách doanh nghiệp",
+             "Dạ với đơn doanh nghiệp số lượng lớn, em chuyển anh/chị sang nhân viên phụ trách để báo giá và chính sách riêng ạ. Anh/chị cho em xin số lượng dự kiến và thời gian cần hàng nhé."),
+        ]
+        for page_name, name, body in scripts:
+            if not query_one("SELECT id FROM templates WHERE name=?", (name,)):
+                execute("INSERT INTO templates(name,category,style,body,created_at,updated_at) VALUES(?,?,'friendly',?,?,?)",
+                        (name, "Mẫu AI - " + page_name, body, iso(now_utc()), iso(now_utc())))
+        set_setting("ai_scripts_seeded", "1")
     for k, v in DEFAULT_SETTINGS.items():
         if query_one("SELECT key FROM settings WHERE key=?", (k,)) is None:
             set_setting(k, v)

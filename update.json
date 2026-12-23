@@ -1,11 +1,11 @@
 {
-  "version": "5.3.0",
+  "version": "5.4.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.3.0: lọc Page mọi đầu mục, mô tả chi tiết 63 sản phẩm",
+  "notes": "Bản 5.4.0: mẫu câu tư vấn AI chia theo Page từ phân tích 3 Page Facebook",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "d92973800706e6107fce68570df8589348db4a4127663e491f5bc2ff630f1450"
+      "sha256": "299be6bed159ae2783b200cd9d3cd8111b8133367dbee8d6b2c1a227a053f860"
     },
     {
       "path": "app/__init__.py",
@@ -13,7 +13,7 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "739cba7afcc0a9e6d02eb8957e501c348e80cfe650a0c21f85349419b443c685"
+      "sha256": "756f3a7e517ab6dd0c0fb7e43bbe0951db850de30560303d433681d5c646f94a"
     },
     {
       "path": "app/engine.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "8e94a8196e3e80ade8b3d062c7722c29b4e4b2f77c3638522b530b221bd7fe7a"
+      "sha256": "0d12989c8b0a95a423eb49d0a731551bef4456d0265649320a67f4d0ffa7d9e8"
     },
     {
       "path": "static/i18n.js",

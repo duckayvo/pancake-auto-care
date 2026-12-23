@@ -805,8 +805,14 @@ const VIEWS = {
     el.innerHTML = `
       <div class="toolbar"><div class="spacer"></div>
         ${can("templates.manage") ? `<button class="btn primary" onclick="templateForm()">${t("btn_create")}</button>` : ""}</div>
-      <div class="card"><p class="muted">${esc(t("variables_hint"))}</p></div>
-      ${CACHE.templates.map(tpl => `<div class="card">
+      <div class="card"><p class="muted">${esc(t("variables_hint"))}</p>
+      <label>Lọc mẫu câu theo Page</label>
+      <select id="tpl-page-filter" onchange="filterTemplates()">
+        <option value="">Tất cả Page</option>
+        ${[...new Set(CACHE.templates.map(x => x.category).filter(Boolean))].map(c =>
+          `<option value="${esc(c)}">${esc(c.replace("Mẫu AI - ", ""))}</option>`).join("")}
+      </select></div>
+      ${CACHE.templates.map(tpl => `<div class="card tpl-card" data-category="${esc(tpl.category || "")}">
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:260px"><b>${esc(tpl.name)}</b>
             <span class="badge b-new">${esc(t("cat_" + tpl.category))}</span>
@@ -1916,4 +1922,11 @@ function applyGlobalPageFilter() {
   // Đồng bộ với bộ lọc Page riêng của Chi tiết khách hàng nếu có
   const own = document.querySelector("#cust-detail-page");
   if (own) { own.value = page; filterCustomerDetailPage(); }
+}
+
+function filterTemplates() {
+  const cat = document.querySelector("#tpl-page-filter").value;
+  document.querySelectorAll(".tpl-card").forEach(card => {
+    card.style.display = (!cat || card.dataset.category === cat) ? "" : "none";
+  });
 }
