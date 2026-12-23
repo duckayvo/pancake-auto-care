@@ -152,6 +152,17 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def current_user(self):
+        # Hỗ trợ từ xa: mã một lần do chủ app bật trong Cài đặt, tắt là hết hiệu lực
+        remote = self.headers.get("X-Remote-Code") or ""
+        if remote and db.get_setting("remote_support_enabled", "0") == "1":
+            import hashlib as _h, hmac as _hm
+            stored = db.get_setting("remote_support_code_hash", "")
+            digest = _h.sha256(remote.encode()).hexdigest()
+            if stored and _hm.compare_digest(stored, digest):
+                admin = db.query_one("SELECT * FROM users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1")
+                if admin:
+                    admin.pop("password_hash", None)
+                    return admin
         cookie = self.headers.get("Cookie") or ""
         m = re.search(r"pac_session=([^;]+)", cookie)
         if not m:
@@ -313,6 +324,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.dashboard(qs)
         if method == "GET" and path == "/api/customers":
             return self.list_customers(qs)
+        if method == "POST" and path == "/api/remote-support":
+            if user["role"] != "admin":
+                return self.send_json({"error": "Chỉ quản trị viên mới bật hỗ trợ từ xa"}, 403)
+            if body.get("enabled"):
+                import secrets as _sec, hashlib as _h
+                code = _sec.token_urlsafe(24)
+                db.set_setting("remote_support_enabled", "1")
+                db.set_setting("remote_support_code_hash", _h.sha256(code.encode()).hexdigest())
+                return self.send_json({"enabled": True, "code": code,
+                    "note": "Gửi mã này cho người hỗ trợ. Bấm tắt là mã hết hiệu lực ngay."})
+            db.set_setting("remote_support_enabled", "0")
+            db.set_setting("remote_support_code_hash", "")
+            return self.send_json({"enabled": False})
         if method == "GET" and path == "/api/today":
             rows = db.query(
                 "SELECT * FROM customers WHERE blocked=0 AND opted_out=0 "
