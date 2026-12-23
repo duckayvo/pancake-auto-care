@@ -313,6 +313,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.dashboard(qs)
         if method == "GET" and path == "/api/customers":
             return self.list_customers(qs)
+        if method == "GET" and path == "/api/today":
+            rows = db.query(
+                "SELECT * FROM customers WHERE blocked=0 AND opted_out=0 "
+                "ORDER BY last_customer_at DESC LIMIT 200")
+            for r in rows:
+                r.update(engine.lead_score(r))
+                r["best_hour"] = engine.best_send_hour(r["id"])
+            rows.sort(key=lambda r: -r["score"])
+            return self.send_json({"today": rows[:30]})
         if method == "GET" and path == "/api/scheduled":
             rows = db.query(
                 "SELECT s.*, c.name customer_name, c.product, cp.name campaign_name "

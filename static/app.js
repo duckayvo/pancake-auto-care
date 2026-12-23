@@ -418,6 +418,7 @@ const VIEWS = {
         ${kpi(t("kpi_converted"), k.converted)}
         ${kpi(t("kpi_conversion"), k.conversion_rate + "%")}
       </div>
+      <div class="card"><h3>🎯 Việc hôm nay — khách tiềm năng nhất</h3><div id="today-board" class="muted">Đang tải...</div></div>
       <div class="grid-2">
         <div class="card"><h3>${t("chart_daily")}</h3>${barChartDaily(d.daily)}</div>
         <div class="card"><h3>${t("chart_status")}</h3>${donutStatus(d.status_dist)}</div>
@@ -2116,3 +2117,18 @@ function toggleSimpleMode() {
   localStorage.setItem("pac_simple_mode", on ? "0" : "1");
   location.reload();
 }
+
+async function loadTodayBoard() {
+  const el = document.getElementById("today-board");
+  if (!el) return;
+  try {
+    const d = await api("/api/today");
+    el.innerHTML = d.today.length ? d.today.slice(0, 10).map((c) =>
+      `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border)">
+        <span>${c.label === "nóng" ? "🔥" : c.label === "ấm" ? "🌤️" : "❄️"} <b>${esc(c.name || "Khách")}</b> · ${esc(c.phone || "chưa có SĐT")}</span>
+        <span class="muted">${c.score} điểm · nhắn tốt nhất ${c.best_hour}h</span></div>`).join("")
+      : "Chưa có khách nào cần ưu tiên hôm nay.";
+  } catch (e) { el.textContent = "Chưa tải được danh sách hôm nay."; }
+}
+setInterval(() => { if (document.getElementById("today-board")) loadTodayBoard(); }, 60000);
+document.addEventListener("DOMContentLoaded", () => setTimeout(loadTodayBoard, 1500));

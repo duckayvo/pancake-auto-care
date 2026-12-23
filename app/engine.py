@@ -1555,6 +1555,31 @@ def _daily_housekeeping(now):
                  db.iso(now), db.iso(now)))
     except Exception:
         pass
+    # 9. Nhắc mua lại đúng chu kỳ khoảng 30 ngày sau khi chốt
+    try:
+        rows = db.query(
+            "SELECT COUNT(*) AS n FROM customers WHERE status='converted' "
+            "AND last_customer_at BETWEEN datetime('now','-35 days') AND datetime('now','-25 days')")
+        n = rows[0]["n"] if rows else 0
+        if n:
+            db.execute(
+                "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+                " SELECT id,NULL,0,?,?, 'stopped',? FROM customers LIMIT 1",
+                (f"Nhắc mua lại: {n} khách đã mua khoảng 30 ngày trước, sản phẩm sắp hết, nên nhắn hỏi thăm và gợi ý mua lại.",
+                 db.iso(now), db.iso(now)))
+    except Exception:
+        pass
+    # 10. Tổng kết cuối ngày
+    try:
+        new_c = db.query_one("SELECT COUNT(*) AS n FROM customers WHERE created_at >= datetime('now','-1 day')") or {}
+        orders = db.query_one("SELECT COUNT(*) AS n FROM order_drafts WHERE created_at >= datetime('now','-1 day')") or {}
+        db.execute(
+            "INSERT INTO history(customer_id,campaign_id,step,content,sent_at,status,created_at)"
+            " SELECT id,NULL,0,?,?, 'stopped',? FROM customers LIMIT 1",
+            (f"Tổng kết ngày: {new_c.get('n',0)} khách mới, {orders.get('n',0)} đơn nháp trong 24 giờ qua.",
+             db.iso(now), db.iso(now)))
+    except Exception:
+        pass
     # 6. Tổng kết tuần vào thứ Hai
     try:
         if now.weekday() == 0 and db.get_setting("last_weekly_summary", "") != day:
@@ -1568,3 +1593,43 @@ def _daily_housekeeping(now):
                  db.iso(now), db.iso(now)))
     except Exception:
         pass
+
+
+def lead_score(customer):
+    """Chấm điểm khách tiềm năng: nóng/ấm/nguội từ hành vi nhắn tin."""
+    score = 0
+    try:
+        msgs = db.query_one(
+            "SELECT COUNT(*) AS n FROM messages WHERE customer_id=? AND sender='customer'",
+            (customer["id"],)) or {}
+        score += min(40, (msgs.get("n") or 0) * 8)
+        if customer.get("phone"):
+            score += 25
+        if customer.get("status") == "converted":
+            score += 20
+        last = db.parse_iso(customer.get("last_customer_at"))
+        if last:
+            hours = (db.now_utc() - last).total_seconds() / 3600
+            if hours < 24:
+                score += 15
+            elif hours > 24 * 14:
+                score -= 20
+    except Exception:
+        pass
+    score = max(0, min(100, score))
+    label = "nóng" if score >= 60 else ("ấm" if score >= 30 else "nguội")
+    return {"score": score, "label": label}
+
+
+def best_send_hour(customer_id):
+    """Giờ khách hay trả lời nhất, học từ lịch sử nhắn tin."""
+    try:
+        rows = db.query(
+            "SELECT CAST(strftime('%H', created_at) AS INTEGER) AS h, COUNT(*) AS n "
+            "FROM messages WHERE customer_id=? AND sender='customer' GROUP BY h ORDER BY n DESC LIMIT 1",
+            (customer_id,))
+        if rows:
+            return (rows[0]["h"] + 7) % 24
+    except Exception:
+        pass
+    return 20
