@@ -298,6 +298,9 @@ async function refreshCache() {
   $("#sandbox-banner").classList.toggle("hidden", !(hasSandbox && !hasLive));
 }
 async function go(view) {
+  if (localStorage.getItem("pac_guide_per_view") !== "0" && localStorage.getItem("pac_guide_done") === "1") {
+    setTimeout(() => guideForView(view), 350);
+  }
   VIEW = view;
   closeSidebar();
   renderNav();
@@ -2053,9 +2056,17 @@ function chooseGuideVoice(voice) {
 }
 function finishGuide() {
   localStorage.setItem("pac_guide_done", "1");
+  localStorage.setItem("pac_guide_per_view", "0");
   if (guideAudioEl) guideAudioEl.pause();
   document.querySelectorAll(".guide-highlight").forEach(e => e.classList.remove("guide-highlight"));
   const tour = document.querySelector("#guide-tour");
   if (tour) tour.remove();
   closeDrawer();
+}
+
+function guideForView(view) {
+  const idx = GUIDE_TARGETS.indexOf(view);
+  if (idx < 0) return;
+  if (!localStorage.getItem("pac_guide_voice_asked")) { showGuideChoice(); return; }
+  showGuide(idx);
 }

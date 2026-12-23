@@ -1,11 +1,11 @@
 {
-  "version": "5.8.4",
+  "version": "5.8.5",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Sửa tên P-Care Auto ở cột chức năng",
+  "notes": "Bản 5.8.5: bong bóng thoại rõ chữ, Bé P-Care hướng dẫn ngay mục anh bấm",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "2dd4aa5a03bbeca76076be98e02d86929b451d398c277890454adc7cbe068a7b"
+      "sha256": "da1919411c99a0b002d18c3a25df78a7e563926e5a371d69a2ac79ed038d2dfe"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "a5b01b633a4a1334209e72e42090f7f41376b426f6eb01e55ec8b3649c10d3fc"
+      "sha256": "0b9387b90f679c27d000ec4fa6982bd5daa849290d60ad93e13011807bbe59a9"
     },
     {
       "path": "static/i18n.js",
@@ -61,11 +61,11 @@
     },
     {
       "path": "static/index.html",
-      "sha256": "11f6b8bddca381ebdd51823bf12d37db7745fbe2c80b497d10ab84db0a41ff98"
+      "sha256": "54bff97eb13f5f1629a757b2f2bd73a7ef7d5a369e6af833b2bf3dd7632dce9e"
     },
     {
       "path": "static/style.css",
-      "sha256": "ccf14395f1126812632c45a73d6efd69ed268bb1cab2247351474cae2f75495e"
+      "sha256": "195a2b07cdd37dd47e5224e96c1b1a583ce2b7e4fe8c9710d64787ce7d3ca8c5"
     }
   ]
 }

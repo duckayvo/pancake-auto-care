@@ -286,7 +286,7 @@ html[data-theme="dark"] .logo-badge{background:linear-gradient(145deg,#123c52,#0
 .segmented{display:flex;background:var(--hover);border-radius:13px;padding:3px;gap:3px}
 .segmented button{flex:1;border:none;background:transparent;font:inherit;font-weight:600;
   padding:9px 12px;border-radius:10px;cursor:pointer;color:var(--muted)}
-.segmented button.active{background:var(--surface);color:var(--text);
+.segmented button.active{background:#fff7ef;color:#1c1c1e;
   box-shadow:0 2px 10px rgba(0,0,0,.12)}
 
 /* Cuộn độc lập: cột chức năng và nội dung cuộn riêng, không kéo theo nhau */
@@ -307,7 +307,7 @@ html,body{height:100%;overflow:hidden}
 /* Linh vật hướng dẫn Bé P-Care */
 #guide-tour{position:fixed;z-index:120;display:flex;gap:10px;align-items:flex-end;
   max-width:min(430px,92vw);pointer-events:none;transition:top .35s ease,left .35s ease}
-#guide-tour .guide-bubble{pointer-events:auto;background:var(--surface);color:var(--text);
+#guide-tour .guide-bubble{pointer-events:auto;background:#fff7ef;color:#1c1c1e;
   border:2px solid var(--accent);border-radius:20px;padding:16px 18px;position:relative;
   box-shadow:0 18px 44px rgba(0,0,0,.22);line-height:1.65}
 #guide-tour .guide-bubble::before{content:"";position:absolute;left:-14px;bottom:34px;
@@ -332,3 +332,5 @@ html,body{height:100%;overflow:hidden}
 .mascot-arm{position:absolute;right:-24px;top:38px;width:30px;height:11px;border-radius:8px;
   background:#ff9a4d;transform-origin:left center;animation:mascot-point .9s ease-in-out infinite}
 @keyframes mascot-point{50%{transform:rotate(-24deg) translateX(3px)}}
+
+[data-theme="dark"] #guide-tour .guide-bubble{background:#0a2432;color:#eaf6fb}
