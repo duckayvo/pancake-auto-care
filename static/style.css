@@ -303,3 +303,32 @@ html,body{height:100%;overflow:hidden}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-thumb{background:rgba(120,140,150,.55);border-radius:8px}
 ::-webkit-scrollbar-track{background:transparent}
+
+/* Linh vật hướng dẫn Bé P-Care */
+#guide-tour{position:fixed;z-index:120;display:flex;gap:10px;align-items:flex-end;
+  max-width:min(430px,92vw);pointer-events:none;transition:top .35s ease,left .35s ease}
+#guide-tour .guide-bubble{pointer-events:auto;background:var(--surface);color:var(--text);
+  border:2px solid var(--accent);border-radius:20px;padding:16px 18px;position:relative;
+  box-shadow:0 18px 44px rgba(0,0,0,.22);line-height:1.65}
+#guide-tour .guide-bubble::before{content:"";position:absolute;left:-14px;bottom:34px;
+  border:8px solid transparent;border-right-color:var(--accent)}
+.guide-highlight{outline:3px solid var(--accent)!important;outline-offset:2px;
+  box-shadow:0 0 0 6px rgba(255,138,61,.28);animation:guide-pulse 1.1s ease-in-out infinite}
+@keyframes guide-pulse{50%{box-shadow:0 0 0 11px rgba(255,138,61,.12)}}
+.guide-mascot{flex:none;animation:mascot-bob 1.6s ease-in-out infinite}
+@keyframes mascot-bob{50%{transform:translateY(-7px) rotate(-2deg)}}
+.mascot-body{position:relative;width:76px;height:76px;border-radius:26px 26px 30px 30px;
+  background:linear-gradient(145deg,#ffb877,#ff8a3d 45%,#14586e);
+  box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.mascot-eye{position:absolute;top:28px;width:9px;height:13px;border-radius:50%;background:#fff;
+  animation:mascot-blink 3.4s infinite}
+.mascot-eye.left{left:20px}.mascot-eye.right{right:20px}
+@keyframes mascot-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+.mascot-cheek{position:absolute;top:44px;width:13px;height:8px;border-radius:50%;
+  background:rgba(255,150,160,.85)}
+.mascot-cheek.left{left:10px}.mascot-cheek.right{right:10px}
+.mascot-mouth{position:absolute;left:50%;top:44px;width:20px;height:11px;
+  transform:translateX(-50%);border-bottom:4px solid #fff;border-radius:50%}
+.mascot-arm{position:absolute;right:-24px;top:38px;width:30px;height:11px;border-radius:8px;
+  background:#ff9a4d;transform-origin:left center;animation:mascot-point .9s ease-in-out infinite}
+@keyframes mascot-point{50%{transform:rotate(-24deg) translateX(3px)}}

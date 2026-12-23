@@ -283,7 +283,7 @@ async function enterApp() {
 function renderNav() {
   $("#main-nav").innerHTML = NAV.filter(([key]) => can(VIEW_PERM[key]))
     .map(([key, ico]) =>
-    `<button class="nav-item ${VIEW === key ? "active" : ""}" onclick="go('${key}')">
+    `<button class="nav-item ${VIEW === key ? "active" : ""}" data-view="${key}" onclick="go('${key}')">
        <span class="ico">${ico}</span><span class="lbl">${esc(t("nav_" + key))}</span></button>`).join("");
 }
 async function refreshCache() {
@@ -1960,8 +1960,8 @@ function switchTemplateSection(section, btn) {
 }
 
 const GUIDE_STEPS = [
-  ["Tổng quan", "Xem nhanh số khách, tin đã gửi, khách phản hồi và đơn hàng theo ngày. Lọc theo Page ở trên cùng để xem riêng từng Page."],
-  ["Khách hàng", "Danh sách khách đồng bộ từ Pancake mỗi 30 giây. Bấm vào khách để xem hội thoại, ảnh, thẻ, số điện thoại và ghi chú."],
+  ["Tổng quan", "Nè nè, ở đây bạn xem nhanh số khách, tin đã gửi, khách phản hồi và đơn hàng theo ngày. Lọc theo Page ở trên cùng để xem riêng từng Page."],
+  ["Khách hàng", "Đây là nhà của các khách yêu, danh sách đồng bộ từ Pancake mỗi 30 giây. Bấm vào khách để xem hội thoại, ảnh, thẻ, số điện thoại và ghi chú."],
   ["Chi tiết khách hàng", "Khách chia 4 tab: đã mua, chưa mua có số điện thoại, chưa mua cần chăm sóc, đã chặn Page. Lọc theo Page và tìm theo tên hoặc số điện thoại."],
   ["Tự động chăm sóc", "Bật tắt chăm sóc tự động, xem khách sắp đến lượt gửi tin. App chăm sóc mọi khách trừ khách chặn Page hoặc từ chối nhận tin."],
   ["Chiến dịch", "Tạo chiến dịch chăm sóc theo khoảng thời gian khách nhắn, lọc theo thẻ Pancake gồm và loại trừ, xem tiến độ gửi."],
@@ -1977,24 +1977,87 @@ const GUIDE_STEPS = [
   ["Kết nối Pancake", "Thêm Page bằng Page ID và token lấy trong Pancake, kiểm tra kết nối và đồng bộ. Token chỉ nhập trong app, không gửi qua chat."],
   ["Cài đặt", "Giao diện sáng tối, chế độ Dry-run gửi thật, cập nhật phần mềm, sao lưu dữ liệu và bật lại hướng dẫn này."],
 ];
+const GUIDE_TARGETS = ["dashboard","customers","customer_detail","automation","campaigns","templates","brands","products","promotions","autoreply","ailab","orders","history","reports","pancake","settings"];
+let guideVoice = false;
+function guideSpeak(text) {
+  if (!guideVoice || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "vi-VN"; u.pitch = 1.6; u.rate = 1.02;
+  const voices = speechSynthesis.getVoices().filter(v => v.lang && v.lang.startsWith("vi"));
+  const female = voices.find(v => /female|nữ|hoaimy|linh/i.test(v.name)) || voices[0];
+  if (female) u.voice = female;
+  speechSynthesis.speak(u);
+}
 function showGuide(step) {
   step = step || 0;
+  if (step === 0 && !localStorage.getItem("pac_guide_voice_asked")) {
+    showGuideChoice();
+    return;
+  }
   const [title, body] = GUIDE_STEPS[step];
-  const d = document.querySelector("#drawer");
-  d.innerHTML = `
-    <h3>Hướng dẫn sử dụng (${step + 1}/${GUIDE_STEPS.length})</h3>
-    <h4 style="margin:14px 0 8px">${title}</h4>
-    <p style="line-height:1.7">${body}</p>
-    <div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap">
-      ${step > 0 ? `<button class="btn" onclick="showGuide(${step - 1})">Quay lại</button>` : ""}
-      ${step < GUIDE_STEPS.length - 1
-        ? `<button class="btn primary" onclick="showGuide(${step + 1})">Tiếp theo</button>`
-        : `<button class="btn primary" onclick="finishGuide()">Hoàn thành</button>`}
-      <button class="btn" onclick="finishGuide()">Bỏ qua hướng dẫn</button>
+  const target = document.querySelector(`[data-view="${GUIDE_TARGETS[step]}"]`);
+  document.querySelectorAll(".guide-highlight").forEach(e => e.classList.remove("guide-highlight"));
+  let top = 90, left = 260;
+  if (target) {
+    target.classList.add("guide-highlight");
+    target.scrollIntoView({block: "center"});
+    const r = target.getBoundingClientRect();
+    top = Math.max(16, Math.min(r.top - 10, innerHeight - 300));
+    left = r.right + 18;
+  }
+  let tour = document.querySelector("#guide-tour");
+  if (!tour) { tour = document.createElement("div"); tour.id = "guide-tour"; document.body.appendChild(tour); }
+  tour.innerHTML = `
+    <div class="guide-mascot" aria-hidden="true">
+      <div class="mascot-body"><div class="mascot-eye left"></div><div class="mascot-eye right"></div>
+      <div class="mascot-cheek left"></div><div class="mascot-cheek right"></div>
+      <div class="mascot-mouth"></div><div class="mascot-arm"></div></div>
+    </div>
+    <div class="guide-bubble">
+      <b>${title}</b> <span class="hint">(${step + 1}/${GUIDE_STEPS.length})</span>
+      <p>${body}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        ${step > 0 ? `<button class="btn" onclick="showGuide(${step - 1})">Quay lại</button>` : ""}
+        ${step < GUIDE_STEPS.length - 1
+          ? `<button class="btn primary" onclick="showGuide(${step + 1})">Tiếp theo nè</button>`
+          : `<button class="btn primary" onclick="finishGuide()">Hoàn thành</button>`}
+        <button class="btn" onclick="finishGuide()">Bỏ qua</button>
+      </div>
     </div>`;
-  d.classList.remove("hidden");
+  tour.style.top = top + "px";
+  tour.style.left = Math.min(left, innerWidth - 430) + "px";
+  guideSpeak(title + ". " + body);
+}
+function showGuideChoice() {
+  let tour = document.querySelector("#guide-tour");
+  if (!tour) { tour = document.createElement("div"); tour.id = "guide-tour"; document.body.appendChild(tour); }
+  tour.style.top = "90px"; tour.style.left = "270px";
+  tour.innerHTML = `
+    <div class="guide-mascot" aria-hidden="true"><div class="mascot-body">
+      <div class="mascot-eye left"></div><div class="mascot-eye right"></div>
+      <div class="mascot-cheek left"></div><div class="mascot-cheek right"></div>
+      <div class="mascot-mouth"></div><div class="mascot-arm"></div></div></div>
+    <div class="guide-bubble">
+      <b>Xin chào, mình là Bé P-Care nè!</b>
+      <p>Mình sẽ dắt bạn đi tham quan từng chức năng của P-Care Auto như một hướng dẫn viên nhỏ xinh. Bạn muốn mình nói bằng giọng dễ thương, hay đọc chữ trong bong bóng thoại?</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn primary" onclick="chooseGuideVoice(true)">Nghe giọng nói</button>
+        <button class="btn" onclick="chooseGuideVoice(false)">Đọc văn bản</button>
+        <button class="btn" onclick="finishGuide()">Bỏ qua hướng dẫn</button>
+      </div>
+    </div>`;
+}
+function chooseGuideVoice(voice) {
+  guideVoice = voice;
+  localStorage.setItem("pac_guide_voice_asked", "1");
+  showGuide(0);
 }
 function finishGuide() {
   localStorage.setItem("pac_guide_done", "1");
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  document.querySelectorAll(".guide-highlight").forEach(e => e.classList.remove("guide-highlight"));
+  const tour = document.querySelector("#guide-tour");
+  if (tour) tour.remove();
   closeDrawer();
 }

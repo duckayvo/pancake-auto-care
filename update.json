@@ -1,11 +1,11 @@
 {
-  "version": "5.7.1",
+  "version": "5.8.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 5.7.1: hoàn thiện đổi tên P-Care Auto ở tiêu đề cửa sổ, khay hệ thống và thông báo tắt app",
+  "notes": "Bản 5.8.0: linh vật Bé P-Care hướng dẫn từng chức năng, giọng nói hoặc văn bản",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "a259d41c309fa1886ad611ccf048b351fb4b1b058573a7a9f49973cad0b5239a"
+      "sha256": "9de5986a86cd88a2fe559a78a5c5f3fd6856a825c52217de5e892c9015bbac86"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "7f2bc3ecff33fc82ce727bf619602311e1696cc8e2719fa0b2eda415e3b0f326"
+      "sha256": "2df272387927218b5e8cb6162b2753e6f5a68a721acf0b27e51c51791699362e"
     },
     {
       "path": "static/i18n.js",
@@ -65,7 +65,7 @@
     },
     {
       "path": "static/style.css",
-      "sha256": "7753e0bceba767e334456915dc1a3f18c2fa4c9bfbd27607bc1dff9ac189d802"
+      "sha256": "ccf14395f1126812632c45a73d6efd69ed268bb1cab2247351474cae2f75495e"
     }
   ]
 }
