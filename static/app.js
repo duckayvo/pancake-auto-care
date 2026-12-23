@@ -491,12 +491,21 @@ const VIEWS = {
     const hasPhone = cs.filter(c => !bought.includes(c) && c.phone);
     const needCare = cs.filter(c => !bought.includes(c) && !c.phone);
     const blocked = cs.filter(c => c.blocked);
+    const money = v => Number(v || 0).toLocaleString("vi-VN") + "đ";
+    const ordersText = c => {
+      try {
+        const orders = JSON.parse(c.orders || "[]");
+        if (!orders.length) return "—";
+        return orders.map(o => esc((o.items || []).join(", ")) +
+          (o.total ? ` (${money(o.total)})` : "")).join("<br>");
+      } catch (e) { return esc(c.orders || "—"); }
+    };
     const row = c => `<tr onclick="openCustomer(${c.id})" style="cursor:pointer">
       <td><b>${esc(c.name)}</b><br><small>${esc(c.page_name || "")}</small></td>
       <td>${esc(c.phone || "—")}</td><td>${esc(c.address || "—")}</td>
-      <td>${esc(c.orders || "—")}</td>
+      <td>${ordersText(c)}</td>
       <td>${(c.tags ? JSON.parse(c.tags || "[]") : []).map(tg => `<span class="badge b-pending">${esc(tg)}</span>`).join(" ") || "—"}</td>
-      <td>${fmtDate(c.last_customer_at)}</td></tr>`;
+      <td>${fmtTime(c.last_customer_at)}</td></tr>`;
     const table = list => list.length
       ? `<div class="table-wrap"><table><thead><tr><th>Khách hàng</th><th>Số điện thoại</th><th>Địa chỉ</th><th>Đơn hàng đã mua</th><th>Thẻ Pancake</th><th>Khách nhắn gần nhất</th></tr></thead>
          <tbody>${list.map(row).join("")}</tbody></table></div>`
