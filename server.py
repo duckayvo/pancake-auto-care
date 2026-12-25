@@ -154,7 +154,9 @@ class Handler(BaseHTTPRequestHandler):
     def current_user(self):
         # Hỗ trợ từ xa: mã một lần do chủ app bật trong Cài đặt, tắt là hết hiệu lực
         remote = self.headers.get("X-Remote-Code") or ""
-        if remote and db.get_setting("remote_support_enabled", "0") == "1":
+        expires = db.get_setting("remote_support_expires", "")
+        if (remote and db.get_setting("remote_support_enabled", "0") == "1"
+                and expires and expires > db.iso(db.now_utc())):
             import hashlib as _h, hmac as _hm
             stored = db.get_setting("remote_support_code_hash", "")
             digest = _h.sha256(remote.encode()).hexdigest()
@@ -332,11 +334,15 @@ class Handler(BaseHTTPRequestHandler):
                 code = _sec.token_urlsafe(24)
                 db.set_setting("remote_support_enabled", "1")
                 db.set_setting("remote_support_code_hash", _h.sha256(code.encode()).hexdigest())
+                # Mã tự hết hạn sau 2 giờ để khách quên tắt cũng an toàn
+                db.set_setting("remote_support_expires",
+                               db.iso(db.now_utc() + timedelta(hours=2)))
                 address = _start_remote_tunnel()
                 return self.send_json({"enabled": True, "code": code, "address": address,
-                    "note": "Gửi địa chỉ và mã này cho người hỗ trợ. Bấm tắt là đóng ngay."})
+                    "note": "Gửi địa chỉ và mã này cho người hỗ trợ. Mã tự hết hạn sau 2 giờ, bấm tắt là đóng ngay."})
             db.set_setting("remote_support_enabled", "0")
             db.set_setting("remote_support_code_hash", "")
+            db.set_setting("remote_support_expires", "")
             _stop_remote_tunnel()
             return self.send_json({"enabled": False})
         if method == "GET" and path == "/api/today":
@@ -388,12 +394,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.put_settings(body, user)
         if method == "GET" and path == "/api/update/check":
             try:
-                return self.send_json(updater.check_update(db.get_setting("update_url") or "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main/update.json"))
+                return self.send_json(updater.check_update(db.get_setting("update_url") or "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json"))
             except Exception as e:
                 return self.send_json({"error": f"Không kiểm tra được cập nhật: {e}"}, 400)
         if method == "POST" and path == "/api/update/apply":
             try:
-                result = updater.apply_update(db.get_setting("update_url") or "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main/update.json")
+                result = updater.apply_update(db.get_setting("update_url") or "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json")
             except Exception as e:
                 return self.send_json({"error": f"Cập nhật thất bại: {e}"}, 400)
             db.audit(user["id"], "apply_update", json.dumps(result, ensure_ascii=False))
@@ -1301,45 +1307,111 @@ def scheduler_loop():
 
 _tunnel_proc = None
 
-def _start_remote_tunnel():
-    """Tự tải và mở đường hầm bảo mật, khách chỉ cần bấm Cho phép."""
-    global _tunnel_proc
-    import os, re, subprocess, threading, urllib.request
-    if _tunnel_proc and _tunnel_proc.poll() is None:
-        return db.get_setting("remote_support_address", "")
-    folder = os.path.join(os.path.dirname(db.DB_PATH), "ho-tro-tu-xa")
-    os.makedirs(folder, exist_ok=True)
-    exe = os.path.join(folder, "cloudflared.exe" if os.name == "nt" else "cloudflared")
-    if not os.path.exists(exe):
-        url = ("https://github.com/cloudflare/cloudflared/releases/latest/download/"
-               + ("cloudflared-windows-amd64.exe" if os.name == "nt" else "cloudflared-linux-amd64"))
-        urllib.request.urlretrieve(url, exe)
-        if os.name != "nt":
-            os.chmod(exe, 0o755)
-    port = os.environ.get("PORT", "5071")
-    _tunnel_proc = subprocess.Popen(
-        [exe, "tunnel", "--url", f"http://127.0.0.1:{port}"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+# Địa chỉ đường hầm hỗ trợ từ xa do hai nhà cung cấp cấp phát:
+# - localhost.run: https://<mã>.lhr.life (đường chính, dùng ssh có sẵn trên
+#   Windows 10/11 nên khách không phải tải thêm gì)
+# - Cloudflare quick tunnel: https://<mã>.trycloudflare.com (đường dự phòng;
+#   ngày 25/12/2026 phía người hỗ trợ bị Cloudflare chặn "request was blocked"
+#   nên không còn dùng làm đường chính)
+_TUNNEL_URL_RE = re.compile(
+    r"https://[a-z0-9-]+\.(?:lhr\.life|localhost\.run|trycloudflare\.com)")
+
+
+def _parse_tunnel_address(line):
+    m = _TUNNEL_URL_RE.search(line or "")
+    return m.group(0) if m else ""
+
+
+def _ssh_tunnel_command(port, ssh_exe="ssh"):
+    """Lệnh mở đường hầm một chạm: khách chỉ bấm Cho phép, không gõ lệnh nào."""
+    null_file = "NUL" if os.name == "nt" else "/dev/null"
+    return [ssh_exe,
+            "-o", "StrictHostKeyChecking=no",
+            "-o", f"UserKnownHostsFile={null_file}",
+            "-o", "ExitOnForwardFailure=yes",
+            "-o", "ServerAliveInterval=30",
+            "-o", "ConnectTimeout=10",
+            "-R", f"80:127.0.0.1:{port}",
+            "nokey@localhost.run"]
+
+
+def _find_ssh():
+    import shutil
+    exe = shutil.which("ssh")
+    if exe:
+        return exe
+    if os.name == "nt":
+        candidate = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"),
+                                 "System32", "OpenSSH", "ssh.exe")
+        if os.path.exists(candidate):
+            return candidate
+    return ""
+
+
+def _spawn_tunnel(cmd):
+    """Chạy lệnh đường hầm, chờ địa chỉ công khai hiện ra (tối đa ~25 giây)."""
+    import subprocess
+    kwargs = {}
+    if os.name == "nt":
+        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, **kwargs)
     address = ""
-    import time as _t
-    deadline = _t.time() + 30
-    while _t.time() < deadline:
-        line = _tunnel_proc.stdout.readline()
-        if not line:
-            break
-        m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
-        if m:
-            address = m.group(0)
-            break
-    db.set_setting("remote_support_address", address)
-    def _drain():
+    deadline = time.time() + 25
+    # Đọc theo luồng riêng để không kẹt khi tiến trình không in gì
+    lines = []
+    def _reader():
         try:
-            for _ in _tunnel_proc.stdout:
-                pass
+            for line in proc.stdout:
+                lines.append(line)
         except Exception:
             pass
-    threading.Thread(target=_drain, daemon=True).start()
+    threading.Thread(target=_reader, daemon=True).start()
+    while time.time() < deadline:
+        for line in list(lines):
+            address = _parse_tunnel_address(line)
+            if address:
+                return proc, address
+        if proc.poll() is not None:
+            break
+        time.sleep(0.3)
+    try:
+        proc.terminate()
+    except Exception:
+        pass
+    return None, ""
+
+
+def _start_remote_tunnel():
+    """Tự mở đường hầm bảo mật, khách chỉ cần bấm Cho phép kết nối.
+
+    Đường chính dùng ssh có sẵn trên máy (không tải file lạ, không bị
+    Cloudflare chặn phía người hỗ trợ); nếu máy không có ssh hoặc đường
+    chính lỗi thì tự chuyển sang Cloudflare như bản cũ.
+    """
+    global _tunnel_proc
+    import urllib.request
+    if _tunnel_proc and _tunnel_proc.poll() is None:
+        return db.get_setting("remote_support_address", "")
+    address = ""
+    ssh_exe = _find_ssh()
+    if ssh_exe:
+        _tunnel_proc, address = _spawn_tunnel(_ssh_tunnel_command(PORT, ssh_exe))
+    if not address:
+        folder = os.path.join(os.path.dirname(db.DB_PATH), "ho-tro-tu-xa")
+        os.makedirs(folder, exist_ok=True)
+        exe = os.path.join(folder, "cloudflared.exe" if os.name == "nt" else "cloudflared")
+        if not os.path.exists(exe):
+            url = ("https://github.com/cloudflare/cloudflared/releases/latest/download/"
+                   + ("cloudflared-windows-amd64.exe" if os.name == "nt" else "cloudflared-linux-amd64"))
+            urllib.request.urlretrieve(url, exe)
+            if os.name != "nt":
+                os.chmod(exe, 0o755)
+        _tunnel_proc, address = _spawn_tunnel(
+            [exe, "tunnel", "--url", f"http://127.0.0.1:{PORT}"])
+    db.set_setting("remote_support_address", address)
     return address
+
 
 def _stop_remote_tunnel():
     global _tunnel_proc

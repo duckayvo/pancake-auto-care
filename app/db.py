@@ -263,7 +263,7 @@ CREATE TABLE IF NOT EXISTS audit_log(
 DEFAULT_SETTINGS = {
     "language": "vi",
     "dry_run": "1",
-    "update_url": "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main/update.json",                         # mặc định chỉ ghi log, không gửi thật
+    "update_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json",
     "timezone_offset_hours": "7",          # Asia/Ho_Chi_Minh
     "messaging_window_hours": "0",         # 0 = không giới hạn (chủ Page yêu cầu nhắn cả khách cũ); 24 = cửa sổ tiêu chuẩn Meta
     "poll_interval_seconds": "30",
@@ -383,6 +383,13 @@ def init_db(seed=True):
         conn().commit()
     # Nâng cấp: chu kỳ đồng bộ mặc định cũ 60s -> 30s để khách mới hiện nhanh hơn
     execute("UPDATE settings SET value='30' WHERE key='poll_interval_seconds' AND value='60'")
+    # Máy chủ dự phòng jsDelivr giữ bản cũ trong bộ nhớ đệm rất lâu, từng khiến
+    # app báo "đang ở bản mới nhất" dù đã có bản mới (25/12/2026): máy nào còn
+    # giữ địa chỉ mặc định cũ thì tự chuyển về máy chủ gốc, không đụng địa chỉ
+    # do quản trị viên tự cấu hình khác.
+    execute("UPDATE settings SET value=? WHERE key='update_url' AND value=?",
+            ("https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json",
+             "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main/update.json"))
     # Chủ Page yêu cầu nhắn cả khách cũ nhiều tháng: bỏ giới hạn cửa sổ 24h mặc định cũ
     if query_one("SELECT key FROM settings WHERE key='window_unlimited_migrated'") is None:
         execute("UPDATE settings SET value='0' WHERE key='messaging_window_hours' AND value='24'")

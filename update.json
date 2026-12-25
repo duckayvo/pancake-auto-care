@@ -1,11 +1,11 @@
 {
-  "version": "6.3.1",
+  "version": "6.3.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.3.1: sửa đường tải cập nhật",
+  "notes": "Bản 6.3.2: hỗ trợ từ xa một chạm qua đường hầm mới không bị chặn, mã tự hết hạn sau 2 giờ; sửa địa chỉ kiểm tra cập nhật về máy chủ gốc, hết cảnh báo nhầm đang ở bản mới nhất",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "7cdda63521056eb3356e4e847a611d1e4df4afef8547ac846b98cd91fc8dec47"
+      "sha256": "c5f18c23020dd668e13ffdf806ad41073ff67a0be3a066774120ff060a1c87aa"
     },
     {
       "path": "app/__init__.py",
@@ -13,7 +13,7 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "a3f1b00d78796f9ad8a4ecc1f6dee281a1c2f021e284f51da7a9ad5765206d00"
+      "sha256": "fae53ba794cfdcfb613da5d77ae19d2599f65c95da732e742c8472724781628c"
     },
     {
       "path": "app/engine.py",
@@ -45,11 +45,11 @@
     },
     {
       "path": "app/updater.py",
-      "sha256": "b0fc726fd317ce3f130c3e688f4e20a962bd06044c652a646d92ea8faf9e7275"
+      "sha256": "dbc2da04d792c1b451cda22fd16961b9a8e24cb23b919f858970ae25f756ff13"
     },
     {
       "path": "server.py",
-      "sha256": "f4c11d49b5e6ee7621cbe79c9bce2feed1bb7bed14a9eb427f894d484352bdbd"
+      "sha256": "8114d449a83e056f4db738720248e9ac9ea10399402dc8bb0b454922d7433b55"
     },
     {
       "path": "static/app.js",

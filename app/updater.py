@@ -47,7 +47,7 @@ def is_newer(remote, local):
 def _fetch(url, timeout=30):
     # Chống bộ nhớ đệm CDN của GitHub (raw.githubusercontent.com cache ~5 phút,
     # từng khiến app báo "đang ở bản mới nhất" dù đã có bản mới)
-    if "raw.githubusercontent.com" in url:
+    if "raw.githubusercontent.com" in url or "cdn.jsdelivr.net" in url:
         sep = "&" if "?" in url else "?"
         url = f"{url}{sep}_t={int(datetime.now().timestamp())}"
     req = urllib.request.Request(url, headers={
