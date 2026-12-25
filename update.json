@@ -1,11 +1,11 @@
 {
-  "version": "6.2.3",
+  "version": "6.3.0",
   "base_url": "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main",
-  "notes": "Bản 6.2.3: lọc cột chức năng theo chăm sóc khách cũ và tư vấn khách mới",
+  "notes": "Bản 6.3.0: hỗ trợ từ xa một chạm, tự mở đường hầm",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "c55a2ec9b9d5ca78f4281349ef612925879d134e8c7f983e3b13d5a887a723d9"
+      "sha256": "e33e70efdb9c35eb184b87ee7abc05ac16a925c9c36e84408999dea33a741fa8"
     },
     {
       "path": "app/__init__.py",
@@ -49,11 +49,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "aed6e1c73b1429b8197ab1d451d8c533d471cc5bd3f99d55f99910f03437bafe"
+      "sha256": "f4c11d49b5e6ee7621cbe79c9bce2feed1bb7bed14a9eb427f894d484352bdbd"
     },
     {
       "path": "static/app.js",
-      "sha256": "5cbe8a1e469160f54cf2d42ae3c1cf1c981aafa1c8cd37e36d8d54358cace249"
+      "sha256": "19accdea3a63a34e11a29bcbfbd453747e5db0acca3d96086d4ccbf861118ae4"
     },
     {
       "path": "static/i18n.js",

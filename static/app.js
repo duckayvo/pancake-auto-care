@@ -2165,8 +2165,9 @@ async function toggleRemoteSupport() {
   btn.dataset.on = d.enabled ? "1" : "0";
   btn.textContent = d.enabled ? "⏹ Tắt hỗ trợ từ xa" : "🛟 Bật hỗ trợ từ xa";
   out.innerHTML = d.enabled
-    ? `<b>Mã kết nối một lần:</b> <code style="user-select:all">${esc(d.code)}</code><br>
-       <span class="muted">Gửi mã này cho người hỗ trợ kèm địa chỉ đường hầm. Bấm tắt là mã hết hiệu lực ngay, mọi thao tác đều ghi nhật ký.</span>`
+    ? `<b>Địa chỉ kết nối:</b> <code style="user-select:all">${esc(d.address || "đang mở đường hầm...")}</code><br>
+       <b>Mã kết nối một lần:</b> <code style="user-select:all">${esc(d.code)}</code><br>
+       <span class="muted">Gửi địa chỉ và mã này cho người hỗ trợ. Bấm tắt là đóng ngay, mọi thao tác đều ghi nhật ký.</span>`
     : `<span class="muted">Đã tắt. Mã cũ không còn dùng được nữa.</span>`;
 }
 setInterval(() => {
@@ -2177,7 +2178,7 @@ setInterval(() => {
   card.className = "card"; card.id = "remote-support-card";
   card.innerHTML = `<h3>🛟 Hỗ trợ từ xa</h3>
     <p class="muted">Khi cần người hỗ trợ kiểm tra app giúp, bấm bật để tạo mã kết nối một lần. Chỉ người có mã mới gọi được API của app, không xem được mật khẩu hay Token Pancake. Tắt là đóng ngay.</p>
-    <button class="btn" id="remote-support-btn" data-on="0" onclick="toggleRemoteSupport()">🛟 Bật hỗ trợ từ xa</button>
+    <button class="btn" id="remote-support-btn" data-on="0" onclick="toggleRemoteSupport()">🛟 Hỗ trợ từ xa — Cho phép kết nối</button>
     <div id="remote-support-code" style="margin-top:10px"></div>`;
   view.appendChild(card);
 }, 1000);

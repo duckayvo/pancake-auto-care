@@ -332,10 +332,12 @@ class Handler(BaseHTTPRequestHandler):
                 code = _sec.token_urlsafe(24)
                 db.set_setting("remote_support_enabled", "1")
                 db.set_setting("remote_support_code_hash", _h.sha256(code.encode()).hexdigest())
-                return self.send_json({"enabled": True, "code": code,
-                    "note": "Gửi mã này cho người hỗ trợ. Bấm tắt là mã hết hiệu lực ngay."})
+                address = _start_remote_tunnel()
+                return self.send_json({"enabled": True, "code": code, "address": address,
+                    "note": "Gửi địa chỉ và mã này cho người hỗ trợ. Bấm tắt là đóng ngay."})
             db.set_setting("remote_support_enabled", "0")
             db.set_setting("remote_support_code_hash", "")
+            _stop_remote_tunnel()
             return self.send_json({"enabled": False})
         if method == "GET" and path == "/api/today":
             rows = db.query(
@@ -1296,6 +1298,55 @@ def scheduler_loop():
             interval = 30
         time.sleep(interval)
 
+
+_tunnel_proc = None
+
+def _start_remote_tunnel():
+    """Tự tải và mở đường hầm bảo mật, khách chỉ cần bấm Cho phép."""
+    global _tunnel_proc
+    import os, re, subprocess, threading, urllib.request
+    if _tunnel_proc and _tunnel_proc.poll() is None:
+        return db.get_setting("remote_support_address", "")
+    folder = os.path.join(os.path.dirname(db.DB_PATH), "ho-tro-tu-xa")
+    os.makedirs(folder, exist_ok=True)
+    exe = os.path.join(folder, "cloudflared.exe" if os.name == "nt" else "cloudflared")
+    if not os.path.exists(exe):
+        url = ("https://github.com/cloudflare/cloudflared/releases/latest/download/"
+               + ("cloudflared-windows-amd64.exe" if os.name == "nt" else "cloudflared-linux-amd64"))
+        urllib.request.urlretrieve(url, exe)
+        if os.name != "nt":
+            os.chmod(exe, 0o755)
+    port = os.environ.get("PORT", "5071")
+    _tunnel_proc = subprocess.Popen(
+        [exe, "tunnel", "--url", f"http://127.0.0.1:{port}"],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    address = ""
+    import time as _t
+    deadline = _t.time() + 30
+    while _t.time() < deadline:
+        line = _tunnel_proc.stdout.readline()
+        if not line:
+            break
+        m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+        if m:
+            address = m.group(0)
+            break
+    db.set_setting("remote_support_address", address)
+    def _drain():
+        try:
+            for _ in _tunnel_proc.stdout:
+                pass
+        except Exception:
+            pass
+    threading.Thread(target=_drain, daemon=True).start()
+    return address
+
+def _stop_remote_tunnel():
+    global _tunnel_proc
+    if _tunnel_proc and _tunnel_proc.poll() is None:
+        _tunnel_proc.terminate()
+    _tunnel_proc = None
+    db.set_setting("remote_support_address", "")
 
 def main():
     db.init_db()
