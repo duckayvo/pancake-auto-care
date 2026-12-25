@@ -53,8 +53,18 @@ def _fetch(url, timeout=30):
     req = urllib.request.Request(url, headers={
         "User-Agent": "pancake-auto-care-updater",
         "Cache-Control": "no-cache", "Pragma": "no-cache"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read()
+    # GitHub thỉnh thoảng trả 503 quá tải tạm thời: thử lại 4 lần cách nhau vài giây
+    import time as _time
+    last = None
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return resp.read()
+        except Exception as e:
+            last = e
+            if attempt < 3:
+                _time.sleep(3 * (attempt + 1))
+    raise last
 
 
 def check_update(manifest_url):

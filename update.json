@@ -1,11 +1,11 @@
 {
-  "version": "6.2.0",
+  "version": "6.2.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.2.0: màn hình chào, hai chức năng lớn, taskbar, giới thiệu về chúng tôi",
+  "notes": "Bản 6.2.1: cập nhật tự thử lại khi GitHub quá tải",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "143d44a26fb0a34265b64a4b268daa11cd45a7200d8c4b23b844cc3028cff6db"
+      "sha256": "e876c3ed077c5dc206ab8838e22bcaa4f2da98aeea2de66450c6118a09679f73"
     },
     {
       "path": "app/__init__.py",
@@ -45,7 +45,7 @@
     },
     {
       "path": "app/updater.py",
-      "sha256": "fa9f558d0a6c7695ed21014a70d47f15c37b2efd1a8922199db0a7028cf48d9d"
+      "sha256": "b0fc726fd317ce3f130c3e688f4e20a962bd06044c652a646d92ea8faf9e7275"
     },
     {
       "path": "server.py",
