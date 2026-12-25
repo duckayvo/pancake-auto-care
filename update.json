@@ -1,11 +1,11 @@
 {
-  "version": "6.2.2",
+  "version": "6.2.3",
   "base_url": "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main",
-  "notes": "Bản 6.2.2: máy chủ cập nhật dự phòng ổn định hơn",
+  "notes": "Bản 6.2.3: lọc cột chức năng theo chăm sóc khách cũ và tư vấn khách mới",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "a704c93aab386cdf2e2b1a296d2b544f5ada3dc015dcb0d9dfadc6f550e70143"
+      "sha256": "c55a2ec9b9d5ca78f4281349ef612925879d134e8c7f983e3b13d5a887a723d9"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "e22b68d63fd2f40ba8a0307b8d73cb6529877073e8bf28c43979afa8519bfcb2"
+      "sha256": "5cbe8a1e469160f54cf2d42ae3c1cf1c981aafa1c8cd37e36d8d54358cace249"
     },
     {
       "path": "static/i18n.js",

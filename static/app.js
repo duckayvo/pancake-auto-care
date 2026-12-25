@@ -2204,6 +2204,7 @@ function enterMode(mode) {
   if (w) w.remove();
   localStorage.setItem("pac_mode", mode);
   renderTaskbar(mode);
+  filterNavByMode(mode);
   if (mode === "care") go("campaigns");
   else if (mode === "chat") go("autoreply");
   else go("dashboard");
@@ -2279,3 +2280,16 @@ setInterval(() => {
     view.appendChild(card);
   }
 }, 1000);
+
+const MODE_VIEWS = {
+  care: ["dashboard","customers","customer_detail","campaigns","templates","schedule","history","reports"],
+  chat: ["autoreply","ailab","products","promotions","templates","orders","history"],
+};
+function filterNavByMode(mode) {
+  const allowed = MODE_VIEWS[mode];
+  document.querySelectorAll(".nav-item").forEach((el) => {
+    const v = el.dataset.view;
+    if (!v) return; // nút Hướng dẫn, Đăng xuất... luôn hiện
+    el.style.display = (!allowed || allowed.includes(v)) ? "" : "none";
+  });
+}
