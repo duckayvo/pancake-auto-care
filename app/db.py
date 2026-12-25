@@ -263,7 +263,7 @@ CREATE TABLE IF NOT EXISTS audit_log(
 DEFAULT_SETTINGS = {
     "language": "vi",
     "dry_run": "1",
-    "update_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main/update.json",                         # mặc định chỉ ghi log, không gửi thật
+    "update_url": "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main/update.json",                         # mặc định chỉ ghi log, không gửi thật
     "timezone_offset_hours": "7",          # Asia/Ho_Chi_Minh
     "messaging_window_hours": "0",         # 0 = không giới hạn (chủ Page yêu cầu nhắn cả khách cũ); 24 = cửa sổ tiêu chuẩn Meta
     "poll_interval_seconds": "30",

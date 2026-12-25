@@ -1,11 +1,11 @@
 {
-  "version": "6.2.1",
-  "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.2.1: cập nhật tự thử lại khi GitHub quá tải",
+  "version": "6.2.2",
+  "base_url": "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main",
+  "notes": "Bản 6.2.2: máy chủ cập nhật dự phòng ổn định hơn",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "e876c3ed077c5dc206ab8838e22bcaa4f2da98aeea2de66450c6118a09679f73"
+      "sha256": "a704c93aab386cdf2e2b1a296d2b544f5ada3dc015dcb0d9dfadc6f550e70143"
     },
     {
       "path": "app/__init__.py",
@@ -13,7 +13,7 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "6343ee54ba011e512eb05dca1150993cd6e5d2fc8c4076f8f6897639a3c38610"
+      "sha256": "a3f1b00d78796f9ad8a4ecc1f6dee281a1c2f021e284f51da7a9ad5765206d00"
     },
     {
       "path": "app/engine.py",
@@ -49,7 +49,7 @@
     },
     {
       "path": "server.py",
-      "sha256": "b20eef0a2d6fb3ec851e78c8ab0e1068f4e534b7f4bcb28cce5adbc336801c9f"
+      "sha256": "aed6e1c73b1429b8197ab1d451d8c533d471cc5bd3f99d55f99910f03437bafe"
     },
     {
       "path": "static/app.js",
