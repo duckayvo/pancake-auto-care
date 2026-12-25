@@ -2181,3 +2181,101 @@ setInterval(() => {
     <div id="remote-support-code" style="margin-top:10px"></div>`;
   view.appendChild(card);
 }, 1000);
+
+// ===== Giao diện hai chức năng lớn + màn hình chào + taskbar =====
+function showWelcome() {
+  if (document.getElementById("welcome-slide")) return;
+  const w = document.createElement("div");
+  w.id = "welcome-slide";
+  w.style.cssText = "position:fixed;inset:0;z-index:9998;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(135deg,#fff3e8,#ffe3c2 45%,#0a2432 130%);text-align:center;padding:24px";
+  w.innerHTML = `
+    <div style="font-size:64px">💬</div>
+    <h1 style="font-size:42px;margin:12px 0 4px;color:#0a2432">Chào mừng đến với P-Care Auto</h1>
+    <p style="font-size:18px;color:#555;max-width:560px">Nhân viên chăm sóc và tư vấn khách hàng tự động của anh, làm việc không nghỉ, chu đáo từng khách.</p>
+    <div style="display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-top:26px">
+      <button onclick="enterMode('care')" style="width:300px;padding:26px;border:none;border-radius:22px;background:#e86a17;color:#fff;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 14px 34px rgba(232,106,23,.4)">🤝 Chăm sóc khách cũ tự động<br><span style="font-size:14px;font-weight:400">Chiến dịch, khách im lặng, nhắc mua lại</span></button>
+      <button onclick="enterMode('chat')" style="width:300px;padding:26px;border:none;border-radius:22px;background:#0a2432;color:#fff;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 14px 34px rgba(10,36,50,.4)">💬 Nhắn tin tư vấn khách mới tự động<br><span style="font-size:14px;font-weight:400">Trả lời khách mới, báo giá, chốt đơn</span></button>
+    </div>
+    <button onclick="enterMode('all')" style="margin-top:20px;background:none;border:none;color:#0a2432;font-size:16px;cursor:pointer;text-decoration:underline">Vào toàn bộ chức năng</button>`;
+  document.body.appendChild(w);
+}
+function enterMode(mode) {
+  const w = document.getElementById("welcome-slide");
+  if (w) w.remove();
+  localStorage.setItem("pac_mode", mode);
+  renderTaskbar(mode);
+  if (mode === "care") go("campaigns");
+  else if (mode === "chat") go("autoreply");
+  else go("dashboard");
+}
+function renderTaskbar(mode) {
+  let bar = document.getElementById("app-taskbar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "app-taskbar";
+    bar.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9990;display:flex;gap:10px;background:rgba(10,36,50,.92);padding:10px 14px;border-radius:999px;box-shadow:0 16px 40px rgba(0,0,0,.35)";
+    document.body.appendChild(bar);
+  }
+  const btn = (m, label) => `<button onclick="enterMode('${m}')" style="border:none;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;${mode===m?'background:#e86a17;color:#fff':'background:rgba(255,255,255,.14);color:#fff'}">${label}</button>`;
+  bar.innerHTML = btn("care","🤝 Chăm sóc khách cũ") + btn("chat","💬 Tư vấn khách mới") + btn("all","▦ Toàn bộ");
+}
+function showAbout() {
+  const old = document.getElementById("about-modal");
+  if (old) old.remove();
+  const m = document.createElement("div");
+  m.id = "about-modal";
+  m.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px";
+  m.innerHTML = `<div style="background:var(--surface,#fff);color:var(--text,#222);max-width:620px;width:100%;border-radius:22px;padding:30px;max-height:88vh;overflow:auto">
+    <div style="text-align:center;font-size:52px">💬</div>
+    <h2 style="text-align:center;margin:8px 0">Giới thiệu về chúng tôi</h2>
+    <h3 style="text-align:center;color:#e86a17;margin:0 0 14px">P-Care Auto</h3>
+    <p>P-Care Auto là ứng dụng chăm sóc và tư vấn khách hàng tự động qua Pancake Inbox, được tạo ra để mỗi khách hàng đều được quan tâm chu đáo như có một nhân viên xuất sắc túc trực ngày đêm.</p>
+    <p><b>Hai chức năng lớn:</b> Chăm sóc khách cũ tự động và Nhắn tin tư vấn khách mới tự động, chạy độc lập cùng nhau, chuyển đổi thoải mái qua thanh tác vụ dưới đáy màn hình.</p>
+    <p><b>Điểm nổi bật:</b> AI tư vấn theo kịch bản riêng từng Page và sản phẩm, báo giá đúng dữ liệu thật, chăm sóc khách im lặng theo tâm lý, chấm điểm khách tiềm năng, nhắc mua lại đúng chu kỳ, sao lưu tự động và cập nhật tính năng tự động.</p>
+    <p><b>Cam kết:</b> không bịa giá hay khuyến mãi, khách đã từ chối thì không nhắn nữa, dữ liệu và Token nằm an toàn trong máy của doanh nghiệp.</p>
+    <p style="text-align:center;color:#888">Phiên bản 6.2.0 · P-Care Auto</p>
+    <button onclick="document.getElementById('about-modal').remove()" style="width:100%;padding:13px;border:none;border-radius:14px;background:#e86a17;color:#fff;font-size:16px;font-weight:700;cursor:pointer">Đóng</button>
+  </div>`;
+  document.body.appendChild(m);
+}
+document.addEventListener("DOMContentLoaded", () => {
+  setTimeout(() => {
+    // Cài đặt + Giới thiệu cạnh thông báo; quyền tài khoản nằm trong Cài đặt
+    const actions = document.querySelector(".topbar-actions");
+    if (actions && !document.getElementById("top-settings-btn")) {
+      const b = document.createElement("button");
+      b.id = "top-settings-btn"; b.className = "btn icon-btn"; b.title = "Cài đặt";
+      b.textContent = "⚙️"; b.onclick = () => go("settings");
+      const a = document.createElement("button");
+      a.id = "top-about-btn"; a.className = "btn icon-btn"; a.title = "Giới thiệu về chúng tôi";
+      a.textContent = "ℹ️"; a.onclick = showAbout;
+      actions.insertBefore(a, actions.firstChild);
+      actions.insertBefore(b, actions.firstChild);
+    }
+    // Ẩn mục Tài khoản khỏi cột chức năng, chuyển vào Cài đặt
+    document.querySelectorAll(".nav-item").forEach((el) => {
+      if ((el.dataset.view || "") === "users") el.style.display = "none";
+    });
+    const app = document.getElementById("app");
+    if (app && !app.classList.contains("hidden")) showWelcome();
+    else {
+      const obs = new MutationObserver(() => {
+        if (app && !app.classList.contains("hidden")) { showWelcome(); obs.disconnect(); }
+      });
+      if (app) obs.observe(app, { attributes: true, attributeFilter: ["class"] });
+    }
+  }, 900);
+});
+setInterval(() => {
+  const title = document.getElementById("page-title");
+  if (title && title.textContent.includes("Cài đặt") && !document.getElementById("settings-users-card")) {
+    const view = document.getElementById("view");
+    if (!view) return;
+    const card = document.createElement("div");
+    card.className = "card"; card.id = "settings-users-card";
+    card.innerHTML = `<h3>👥 Tài khoản và phân quyền</h3>
+      <p class="muted">Duyệt nhân viên mới, cấp quyền chi tiết, khóa tài khoản và đặt lại mật khẩu.</p>
+      <button class="btn" onclick="go('users')">Mở quản lý tài khoản</button>`;
+    view.appendChild(card);
+  }
+}, 1000);
