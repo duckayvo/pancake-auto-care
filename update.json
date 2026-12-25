@@ -1,11 +1,11 @@
 {
-  "version": "6.3.0",
-  "base_url": "https://cdn.jsdelivr.net/gh/duckayvo/pancake-auto-care@main",
-  "notes": "Bản 6.3.0: hỗ trợ từ xa một chạm, tự mở đường hầm",
+  "version": "6.3.1",
+  "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
+  "notes": "Bản 6.3.1: sửa đường tải cập nhật",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "e33e70efdb9c35eb184b87ee7abc05ac16a925c9c36e84408999dea33a741fa8"
+      "sha256": "7cdda63521056eb3356e4e847a611d1e4df4afef8547ac846b98cd91fc8dec47"
     },
     {
       "path": "app/__init__.py",
