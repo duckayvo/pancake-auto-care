@@ -801,7 +801,9 @@ def run_tick(now=None):
     """Một vòng kiểm tra: đồng bộ Page live, cập nhật trạng thái, gửi tin đến hạn."""
     now = now or db.now_utc()
     summary = {"synced_pages": 0, "sent": 0, "deferred": 0, "cancelled": 0, "errors": []}
-    for page in db.query("SELECT * FROM pages WHERE mode='live' AND status='connected'"):
+    # Page lỗi đồng bộ vẫn phải thử lại mỗi vòng, nếu không khách mới sẽ
+    # không bao giờ về nữa sau một lần lỗi mạng/Token tạm thời.
+    for page in db.query("SELECT * FROM pages WHERE mode='live' AND status IN ('connected','error')"):
         try:
             sync_page(page)
             summary["synced_pages"] += 1

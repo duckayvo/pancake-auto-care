@@ -1,11 +1,11 @@
 {
-  "version": "6.4.1",
+  "version": "6.4.2",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.4.1: khôi phục Giới thiệu và Hướng dẫn Bé P-Care",
+  "notes": "Bản 6.4.2: sửa lỗi khách mới không đồng bộ về sau lỗi tạm thời",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "54b11ccf3cb1e7809aff739924b32e15d39cc236fcbb79bd596ec817269f3ba9"
+      "sha256": "93b777cb807a6bdcecdf855c118a8f772125caabbbcd7e9333d5ba78feee7363"
     },
     {
       "path": "app/__init__.py",
@@ -17,7 +17,7 @@
     },
     {
       "path": "app/engine.py",
-      "sha256": "d34901b1c6b01d7aefdc261598d262a0981e73d6fd80b05892228797325e4eb6"
+      "sha256": "523efe94b79ed569274e1f9fa26630efc2cfd24d094406bbeb880396cace060f"
     },
     {
       "path": "app/gm_catalog.json",
