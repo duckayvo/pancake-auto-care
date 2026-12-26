@@ -2297,3 +2297,25 @@ function filterNavByMode(mode) {
     el.style.display = (!allowed || allowed.includes(v)) ? "" : "none";
   });
 }
+
+// Luôn giữ nút Giới thiệu + Cài đặt cạnh thông báo, kể cả khi giao diện vẽ lại
+setInterval(() => {
+  const actions = document.querySelector(".topbar-actions");
+  if (!actions) return;
+  if (!document.getElementById("top-about-btn")) {
+    const a = document.createElement("button");
+    a.id = "top-about-btn"; a.className = "btn icon-btn"; a.title = "Giới thiệu về chúng tôi";
+    a.textContent = "ℹ️ Giới thiệu"; a.onclick = showAbout;
+    actions.insertBefore(a, actions.firstChild);
+  }
+  if (!document.getElementById("top-settings-btn")) {
+    const b = document.createElement("button");
+    b.id = "top-settings-btn"; b.className = "btn icon-btn"; b.title = "Cài đặt";
+    b.textContent = "⚙️"; b.onclick = () => go("settings");
+    actions.insertBefore(b, actions.firstChild);
+  }
+  // Nút Hướng dẫn Bé P-Care luôn hiện trong cột chức năng mọi phần
+  document.querySelectorAll(".nav-item").forEach((el) => {
+    if (el.textContent.includes("Hướng dẫn Bé P-Care")) el.style.display = "";
+  });
+}, 800);

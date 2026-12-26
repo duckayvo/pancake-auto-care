@@ -1,11 +1,11 @@
 {
-  "version": "6.4.0",
+  "version": "6.4.1",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.4.0: tài khoản chủ sở hữu cao hơn quản trị viên",
+  "notes": "Bản 6.4.1: khôi phục Giới thiệu và Hướng dẫn Bé P-Care",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "3754366908ac60b46e7aab559e5d23fa7eea0ff51835fb9fd72ba76aab3bcafd"
+      "sha256": "54b11ccf3cb1e7809aff739924b32e15d39cc236fcbb79bd596ec817269f3ba9"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "4cb32b208c43135b23f9f6e15105049d0944ea19b98edf84d8f0583006461748"
+      "sha256": "b28f581138cd47926d380f79f45702ac9e47f38a9367f4b90b35694463f55182"
     },
     {
       "path": "static/i18n.js",
