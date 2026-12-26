@@ -19,7 +19,7 @@ const VIEW_PERM = {
 };
 function can(perm) {
   if (!perm) return true;
-  if (ME && ME.role === "admin") return true;
+  if (ME && (ME.role === "admin" || ME.role === "owner")) return true;
   return !!(ME && ME.permissions && ME.permissions.includes(perm));
 }
 function allowedViews() {

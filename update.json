@@ -1,11 +1,11 @@
 {
-  "version": "6.3.3",
+  "version": "6.4.0",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.3.3: sửa lỗi quyền Tự động trả lời cho quản trị viên",
+  "notes": "Bản 6.4.0: tài khoản chủ sở hữu cao hơn quản trị viên",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "4be4a3b76d978271c1991267ac5096d26fe67caffb2f7eb208c1c329d681c24f"
+      "sha256": "3754366908ac60b46e7aab559e5d23fa7eea0ff51835fb9fd72ba76aab3bcafd"
     },
     {
       "path": "app/__init__.py",
@@ -13,7 +13,7 @@
     },
     {
       "path": "app/db.py",
-      "sha256": "fae53ba794cfdcfb613da5d77ae19d2599f65c95da732e742c8472724781628c"
+      "sha256": "ce5d1f795bb0a58c61d9fbf485b2515b911d7318f7299ab0e56e678a48dc9d5f"
     },
     {
       "path": "app/engine.py",
@@ -49,11 +49,11 @@
     },
     {
       "path": "server.py",
-      "sha256": "8114d449a83e056f4db738720248e9ac9ea10399402dc8bb0b454922d7433b55"
+      "sha256": "eeda0306dc95500b780a0cfdf3811ef976af3f7d37bf0a7eda3f41b89dffba4b"
     },
     {
       "path": "static/app.js",
-      "sha256": "fbc117b635fe8c0b36a96bf8b8bbc23609a4984b5304027da42b075ed1c216cb"
+      "sha256": "4cb32b208c43135b23f9f6e15105049d0944ea19b98edf84d8f0583006461748"
     },
     {
       "path": "static/i18n.js",

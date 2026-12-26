@@ -538,9 +538,17 @@ class Handler(BaseHTTPRequestHandler):
         if not target:
             return self.send_json({"error": "Không tìm thấy tài khoản"}, 404)
         if method == "PUT":
-            role = "admin" if body.get("role", target["role"]) == "admin" else "staff"
+            if target["role"] == "owner" and user["role"] != "owner":
+                return self.send_json(
+                    {"error": "Chỉ chủ sở hữu mới sửa được tài khoản chủ sở hữu"}, 403)
+            role = body.get("role", target["role"])
+            if role not in ("owner", "admin", "staff"):
+                role = "staff"
+            if role == "owner" and user["role"] != "owner":
+                return self.send_json(
+                    {"error": "Chỉ chủ sở hữu mới cấp quyền chủ sở hữu"}, 403)
             active = 1 if body.get("active", target["active"]) else 0
-            if uid == user["id"] and (not active or role != "admin"):
+            if uid == user["id"] and (not active or role != target["role"]):
                 return self.send_json(
                     {"error": "Không thể tự khoá hoặc tự hạ quyền tài khoản của chính bạn"}, 400)
             perms = [p for p in body.get("permissions",
@@ -560,11 +568,14 @@ class Handler(BaseHTTPRequestHandler):
                      f"{target['username']} role={role} active={active} perms={len(perms)}")
             return self.send_json({"ok": True})
         if method == "DELETE":
+            if target["role"] == "owner":
+                return self.send_json(
+                    {"error": "Không thể xoá tài khoản chủ sở hữu"}, 403)
             if uid == user["id"]:
                 return self.send_json({"error": "Không thể xoá tài khoản của chính bạn"}, 400)
-            if target["role"] == "admin":
+            if target["role"] == "admin" and user["role"] != "owner":
                 admins = db.query_one(
-                    "SELECT COUNT(*) n FROM users WHERE role='admin' AND active=1")["n"]
+                    "SELECT COUNT(*) n FROM users WHERE role IN ('admin','owner') AND active=1")["n"]
                 if admins <= 1:
                     return self.send_json(
                         {"error": "Không thể xoá quản trị viên duy nhất còn lại"}, 400)

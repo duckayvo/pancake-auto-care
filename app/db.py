@@ -313,6 +313,12 @@ def audit(user_id, action, detail=""):
 def init_db(seed=True):
     with _lock:
         conn().executescript(SCHEMA)
+        # Chủ sở hữu: tài khoản quản trị viên đầu tiên thành owner, cao hơn admin
+        if not conn().execute("SELECT 1 FROM users WHERE role='owner'").fetchone():
+            first = conn().execute(
+                "SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1").fetchone()
+            if first:
+                conn().execute("UPDATE users SET role='owner' WHERE id=?", (first[0],))
         # Nâng cấp DB cũ: thêm cột phân quyền/kích hoạt nếu chưa có
         cols = [r[1] for r in conn().execute("PRAGMA table_info(users)").fetchall()]
         if "permissions" not in cols:
