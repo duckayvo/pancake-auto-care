@@ -1,11 +1,11 @@
 {
-  "version": "6.3.2",
+  "version": "6.3.3",
   "base_url": "https://raw.githubusercontent.com/duckayvo/pancake-auto-care/main",
-  "notes": "Bản 6.3.2: hỗ trợ từ xa một chạm qua đường hầm mới không bị chặn, mã tự hết hạn sau 2 giờ; sửa địa chỉ kiểm tra cập nhật về máy chủ gốc, hết cảnh báo nhầm đang ở bản mới nhất",
+  "notes": "Bản 6.3.3: sửa lỗi quyền Tự động trả lời cho quản trị viên",
   "files": [
     {
       "path": "VERSION",
-      "sha256": "c5f18c23020dd668e13ffdf806ad41073ff67a0be3a066774120ff060a1c87aa"
+      "sha256": "4be4a3b76d978271c1991267ac5096d26fe67caffb2f7eb208c1c329d681c24f"
     },
     {
       "path": "app/__init__.py",
@@ -53,7 +53,7 @@
     },
     {
       "path": "static/app.js",
-      "sha256": "19accdea3a63a34e11a29bcbfbd453747e5db0acca3d96086d4ccbf861118ae4"
+      "sha256": "fbc117b635fe8c0b36a96bf8b8bbc23609a4984b5304027da42b075ed1c216cb"
     },
     {
       "path": "static/i18n.js",

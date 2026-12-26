@@ -15,8 +15,11 @@ const VIEW_PERM = {
   templates: "templates.view", schedule: "schedule.view",
   history: "history.view", reports: "reports.view",
   brands: "pancake.view", products: "pancake.view", pancake: "pancake.view", users: "users.manage", settings: "settings.view",
+  orders: "customers.view", ailab: "automation.view", promotions: "templates.view", autoreply: "automation.view",
 };
 function can(perm) {
+  if (!perm) return true;
+  if (ME && ME.role === "admin") return true;
   return !!(ME && ME.permissions && ME.permissions.includes(perm));
 }
 function allowedViews() {
