@@ -989,7 +989,7 @@ const VIEWS = {
         <tbody>${d.users.map(u => `<tr>
           <td><b>${esc(u.username)}</b></td><td>${esc(u.display_name)}</td>
           <td>${esc(t("role_" + u.role))}</td><td>${statusOf(u)}</td>
-          <td>${u.role === "admin" ? "★ " + t("role_admin")
+          <td>${u.role === "owner" ? "👑 " + t("role_owner") : u.role === "admin" ? "★ " + t("role_admin")
               : u.permissions.length + " " + t("perm_count")}</td>
           <td><div style="display:flex;gap:7px;flex-wrap:wrap">
             ${!u.active ? `<button class="btn small primary" onclick="userForm(${u.id})">${t("btn_approve")}</button>`

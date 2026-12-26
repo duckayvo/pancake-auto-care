@@ -44,7 +44,7 @@ ALL_PERMISSIONS = [
 
 
 def user_permissions(user):
-    if user.get("role") == "admin":
+    if user.get("role") in ("admin", "owner"):
         return list(ALL_PERMISSIONS)
     try:
         perms = json.loads(user.get("permissions") or "[]")
@@ -161,7 +161,7 @@ class Handler(BaseHTTPRequestHandler):
             stored = db.get_setting("remote_support_code_hash", "")
             digest = _h.sha256(remote.encode()).hexdigest()
             if stored and _hm.compare_digest(stored, digest):
-                admin = db.query_one("SELECT * FROM users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1")
+                admin = db.query_one("SELECT * FROM users WHERE role IN ('admin','owner') AND active=1 ORDER BY id LIMIT 1")
                 if admin:
                     admin.pop("password_hash", None)
                     return admin
@@ -183,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         if not user:
             self.send_json({"error": "Chưa đăng nhập"}, 401)
             return None
-        if admin and user["role"] != "admin":
+        if admin and user["role"] not in ("admin", "owner"):
             self.send_json({"error": "Chỉ quản trị viên mới có quyền này"}, 403)
             return None
         return user
@@ -312,7 +312,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "POST" and path == "/api/shutdown":
             if os.environ.get("PAC_DESKTOP") != "1":
                 return self.send_json({"error": "Chỉ dùng trong bản app desktop"}, 400)
-            if user["role"] != "admin":
+            if user["role"] not in ("admin", "owner"):
                 return self.send_json({"error": "Chỉ quản trị viên mới tắt được ứng dụng"}, 403)
             db.audit(user["id"], "shutdown_app")
             self.send_json({"ok": True})
@@ -327,7 +327,7 @@ class Handler(BaseHTTPRequestHandler):
         if method == "GET" and path == "/api/customers":
             return self.list_customers(qs)
         if method == "POST" and path == "/api/remote-support":
-            if user["role"] != "admin":
+            if user["role"] not in ("admin", "owner"):
                 return self.send_json({"error": "Chỉ quản trị viên mới bật hỗ trợ từ xa"}, 403)
             if body.get("enabled"):
                 import secrets as _sec, hashlib as _h
